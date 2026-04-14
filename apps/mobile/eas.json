@@ -4,6 +4,7 @@
   },
   "build": {
     "development": {
+      "autoIncrement": true,
       "developmentClient": true,
       "distribution": "internal",
       "android": {
@@ -11,6 +12,7 @@
       }
     },
     "development-simulator": {
+      "autoIncrement": true,
       "developmentClient": true,
       "distribution": "internal",
       "ios": {

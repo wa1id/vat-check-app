@@ -1,5 +1,5 @@
 import { useDeferredValue, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
@@ -28,11 +28,28 @@ export default function HistoryScreen() {
     const haystack = `${entry.formattedVatNumber} ${entry.countryName} ${entry.companyName ?? ''}`.toLowerCase();
     return haystack.includes(deferredQuery);
   });
+  const hasSavedEntries = entries.length > 0;
+  const isFilteredEmpty = hasSavedEntries && deferredQuery.length > 0 && filteredEntries.length === 0;
+  const emptyTitle = !isHydrated
+    ? t.historyLoadingLabel
+    : isFilteredEmpty
+      ? t.historyNoResultsLabel
+      : t.historyEmptyLabel;
+  const emptyHint = isFilteredEmpty ? t.historyNoResultsHint : t.historyEmptyHint;
 
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.keyboardAvoidingView}>
+          <ScrollView
+            automaticallyAdjustKeyboardInsets
+            contentContainerStyle={styles.scrollContent}
+            contentInsetAdjustmentBehavior="automatic"
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
           <View style={styles.headerRow}>
             <View style={styles.headerCopy}>
               <ThemedText type="subtitle">{t.historyTitle}</ThemedText>
@@ -87,25 +104,25 @@ export default function HistoryScreen() {
                     params: {
                       countryCode: entry.countryCode,
                       lookupToken: String(Date.now()),
-                      vatNumber: entry.vatNumber,
+                      vatNumber: entry.formattedVatNumber,
                     },
                   })
                 }
-                rerunLabel={t.rerunLabel}
                 validLabel={t.validLabel}
               />
             ))
           ) : (
             <ThemedView type="backgroundElement" style={[styles.emptyCard, { borderColor: theme.border }]}> 
-              <ThemedText type="smallBold">
-                {isHydrated ? t.historyEmptyLabel : t.historyLoadingLabel}
-              </ThemedText>
-              <ThemedText themeColor="textSecondary" style={styles.emptyText}>
-                {t.historyEmptyHint}
-              </ThemedText>
+              <ThemedText type="smallBold">{emptyTitle}</ThemedText>
+              {isHydrated ? (
+                <ThemedText themeColor="textSecondary" style={styles.emptyText}>
+                  {emptyHint}
+                </ThemedText>
+              ) : null}
             </ThemedView>
           )}
-        </ScrollView>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </ThemedView>
   );
@@ -121,7 +138,11 @@ const styles = StyleSheet.create({
     flex: 1,
     maxWidth: MaxContentWidth,
   },
+  keyboardAvoidingView: {
+    flex: 1,
+  },
   scrollContent: {
+    flexGrow: 1,
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.five,
     paddingBottom: BottomTabInset + Spacing.five,

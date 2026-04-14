@@ -4,16 +4,14 @@ import type { VatLookupResult } from '@vat-check/shared';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type VatResultCardProps = {
   addressLabel: string;
   companyLabel: string;
   emptyValueLabel: string;
-  formatDate: (value: string) => string;
   invalidLabel: string;
-  requestDateLabel: string;
   result: VatLookupResult;
   sourceLabel: string;
   title: string;
@@ -24,9 +22,7 @@ export function VatResultCard({
   addressLabel,
   companyLabel,
   emptyValueLabel,
-  formatDate,
   invalidLabel,
-  requestDateLabel,
   result,
   sourceLabel,
   title,
@@ -42,7 +38,13 @@ export function VatResultCard({
           <ThemedText type="smallBold" themeColor="textSecondary">
             {title}
           </ThemedText>
-          <ThemedText type="subtitle">{result.formattedVatNumber}</ThemedText>
+          <ThemedText
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+            numberOfLines={1}
+            style={styles.vatNumberText}>
+            {result.formattedVatNumber}
+          </ThemedText>
         </View>
 
         <View style={[styles.badge, { backgroundColor: `${badgeColor}20`, borderColor: badgeColor }]}>
@@ -62,19 +64,11 @@ export function VatResultCard({
         <ThemedText>{result.address ?? emptyValueLabel}</ThemedText>
       </View>
 
-      <View style={styles.metaRow}>
-        <View style={styles.metaBlock}>
-          <ThemedText type="smallBold" themeColor="textSecondary">
-            {requestDateLabel}
-          </ThemedText>
-          <ThemedText>{formatDate(result.requestDate)}</ThemedText>
-        </View>
-        <View style={styles.metaBlock}>
-          <ThemedText type="smallBold" themeColor="textSecondary">
-            {sourceLabel}
-          </ThemedText>
-          <ThemedText>EU VIES</ThemedText>
-        </View>
+      <View style={styles.metaBlock}>
+        <ThemedText type="smallBold" themeColor="textSecondary">
+          {sourceLabel}
+        </ThemedText>
+        <ThemedText>EU VIES</ThemedText>
       </View>
     </ThemedView>
   );
@@ -96,6 +90,13 @@ const styles = StyleSheet.create({
   headerCopy: {
     flex: 1,
     gap: Spacing.one,
+    minWidth: 0,
+  },
+  vatNumberText: {
+    fontFamily: Fonts.mono,
+    fontSize: 26,
+    fontWeight: '700',
+    lineHeight: 32,
   },
   badge: {
     borderRadius: 999,
@@ -106,13 +107,7 @@ const styles = StyleSheet.create({
   row: {
     gap: Spacing.one,
   },
-  metaRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.four,
-  },
   metaBlock: {
     gap: Spacing.one,
-    minWidth: 140,
   },
 });

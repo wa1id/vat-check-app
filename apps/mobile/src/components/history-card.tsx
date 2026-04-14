@@ -13,7 +13,6 @@ type HistoryCardProps = {
   invalidLabel: string;
   lastCheckedLabel: string;
   onPress: () => void;
-  rerunLabel: string;
   validLabel: string;
 };
 
@@ -23,7 +22,6 @@ export function HistoryCard({
   invalidLabel,
   lastCheckedLabel,
   onPress,
-  rerunLabel,
   validLabel,
 }: HistoryCardProps) {
   const theme = useTheme();
@@ -53,16 +51,11 @@ export function HistoryCard({
             </View>
           </View>
 
-          <View style={styles.rowBetween}>
-            <View style={styles.copyColumn}>
-              <ThemedText themeColor="textSecondary" type="smallBold">
-                {lastCheckedLabel}
-              </ThemedText>
-              <ThemedText themeColor="textSecondary">{formatDateTime(entry.lookedUpAt)}</ThemedText>
-            </View>
-            <ThemedText type="smallBold" style={{ color: theme.accent }}>
-              {rerunLabel}
+          <View style={styles.copyColumn}>
+            <ThemedText themeColor="textSecondary" type="smallBold">
+              {lastCheckedLabel}
             </ThemedText>
+            <ThemedText themeColor="textSecondary">{formatDateTime(entry.lookedUpAt)}</ThemedText>
           </View>
         </ThemedView>
       )}

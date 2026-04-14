@@ -3,6 +3,8 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,7 +19,8 @@ import { CountryPicker } from '@/components/country-picker';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { VatResultCard } from '@/components/vat-result-card';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useBilling } from '@/context/billing-context';
 import { useHistory } from '@/context/history-context';
 import { VatApiError, lookupVat } from '@/lib/api';
 import { getCountryCodeForRegion, useI18n } from '@/lib/i18n';
@@ -29,31 +32,82 @@ type LookupParams = {
   lookupToken?: string;
 };
 
+function sanitizeLookupInput(value: string) {
+  return value.toUpperCase().replace(/[^0-9A-Z+*.\-\s]/g, '');
+}
+
+function compactLookupInput(value: string) {
+  return sanitizeLookupInput(value).replace(/[\s-]/g, '');
+}
+
+function detectCountryPrefix(value: string) {
+  const compactValue = compactLookupInput(value);
+  const prefix = compactValue.slice(0, 2);
+
+  return compactValue.length > 2 && isEuCountryCode(prefix) ? prefix : null;
+}
+
+function createPrefilledInput(countryCode: string, vatNumber: string) {
+  const compactValue = compactLookupInput(vatNumber);
+
+  if (!compactValue) {
+    return '';
+  }
+
+  return compactValue.startsWith(countryCode) ? compactValue : `${countryCode}${compactValue}`;
+}
+
 export default function LookupScreen() {
   const params = useLocalSearchParams<LookupParams>();
   const theme = useTheme();
+  const {
+    canLookup,
+    hasActiveSubscription,
+    isHydrated,
+    isPurchasePending,
+    isRestorePending,
+    presentPaywall,
+    recordLookup,
+    remainingFreeLookups,
+  } = useBilling();
   const { addEntry } = useHistory();
-  const { formatDate, regionCode, t, translateError } = useI18n();
+  const { billing, formatFreeLookupsLeft, regionCode, t, translateError } = useI18n();
 
   const [countryCode, setCountryCode] = useState(() => getCountryCodeForRegion(regionCode));
-  const [vatNumber, setVatNumber] = useState('');
+  const [lookupInput, setLookupInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [result, setResult] = useState<Awaited<ReturnType<typeof lookupVat>> | null>(null);
+  const lookupStatusLabel = hasActiveSubscription
+    ? billing.unlimitedAccessLabel
+    : formatFreeLookupsLeft(remainingFreeLookups);
 
-  const runLookup = useEffectEvent(async (nextCountryCode?: string, nextVatNumber?: string) => {
+  const runLookup = useEffectEvent(async (nextCountryCode?: string, nextLookupInput?: string) => {
+    if (!canLookup) {
+      setResult(null);
+      setErrorMessage(billing.freeLimitReachedBody);
+      return;
+    }
+
+    const lookupValue = nextLookupInput ?? lookupInput;
+    const effectiveCountryCode = detectCountryPrefix(lookupValue) ?? nextCountryCode ?? countryCode;
+
     Keyboard.dismiss();
     setLoading(true);
     setErrorMessage(null);
 
     try {
       const lookupResult = await lookupVat({
-        countryCode: nextCountryCode ?? countryCode,
-        vatNumber: nextVatNumber ?? vatNumber,
+        countryCode: effectiveCountryCode,
+        vatNumber: lookupValue,
       });
 
       setResult(lookupResult);
       addEntry(lookupResult);
+
+      if (!hasActiveSubscription) {
+        recordLookup();
+      }
     } catch (error) {
       setResult(null);
 
@@ -68,47 +122,95 @@ export default function LookupScreen() {
   });
 
   useEffect(() => {
+    if (!isHydrated) {
+      return;
+    }
+
     if (typeof params.countryCode !== 'string' || typeof params.vatNumber !== 'string') {
       return;
     }
 
     setCountryCode(params.countryCode);
-    setVatNumber(params.vatNumber);
+    setLookupInput(createPrefilledInput(params.countryCode, params.vatNumber));
 
     if (typeof params.lookupToken === 'string') {
-      void runLookup(params.countryCode, params.vatNumber);
+      void runLookup(params.countryCode, createPrefilledInput(params.countryCode, params.vatNumber));
     }
-  }, [params.countryCode, params.lookupToken, params.vatNumber, runLookup]);
+  }, [isHydrated, params.countryCode, params.lookupToken, params.vatNumber, runLookup]);
+
+  const handlePurchase = useEffectEvent(async () => {
+    if (await presentPaywall()) {
+      setErrorMessage(null);
+    }
+  });
 
   function handleVatChange(value: string) {
-    const compactValue = value.toUpperCase().replace(/[\s-]/g, '');
-    const prefix = compactValue.slice(0, 2);
+    const nextValue = sanitizeLookupInput(value);
+    const detectedPrefix = detectCountryPrefix(nextValue);
 
-    if (compactValue.length > 2 && isEuCountryCode(prefix)) {
-      setCountryCode(prefix);
-      setVatNumber(compactValue.slice(2));
-      return;
+    setLookupInput(nextValue);
+
+    if (detectedPrefix) {
+      setCountryCode(detectedPrefix);
     }
+  }
 
-    setVatNumber(compactValue);
+  function handleCountrySelect(nextCountryCode: string) {
+    setCountryCode(nextCountryCode);
+
+    setLookupInput((currentValue) => {
+      const detectedPrefix = detectCountryPrefix(currentValue);
+
+      if (!detectedPrefix || detectedPrefix === nextCountryCode) {
+        return currentValue;
+      }
+
+      const compactValue = compactLookupInput(currentValue);
+      return `${nextCountryCode}${compactValue.slice(2)}`;
+    });
   }
 
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}>
-          <View style={styles.header}>
-            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.eyebrow}>
-              {t.appName}
-            </ThemedText>
-            <ThemedText type="subtitle">{t.lookupTitle}</ThemedText>
-            <ThemedText themeColor="textSecondary" style={styles.subtitle}>
-              {t.lookupSubtitle}
-            </ThemedText>
-          </View>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.keyboardAvoidingView}>
+          <ScrollView
+            automaticallyAdjustKeyboardInsets
+            contentContainerStyle={styles.scrollContent}
+            contentInsetAdjustmentBehavior="automatic"
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
+          <ThemedView
+            type="backgroundElement"
+            style={[styles.heroCard, { borderColor: theme.border, backgroundColor: `${theme.accent}10` }]}>
+            <View style={styles.heroTopRow}>
+              <View
+                style={[
+                  styles.lookupStatusPill,
+                  {
+                    backgroundColor: `${hasActiveSubscription ? theme.success : theme.accent}18`,
+                    borderColor: hasActiveSubscription ? theme.success : theme.accent,
+                  },
+                ]}>
+                <ThemedText
+                  type="smallBold"
+                  style={{ color: hasActiveSubscription ? theme.success : theme.accent }}>
+                  {lookupStatusLabel}
+                </ThemedText>
+              </View>
+            </View>
+            <View style={styles.header}>
+              <ThemedText style={styles.titleText}>
+                VAT Check EU
+              </ThemedText>
+              <ThemedText themeColor="textSecondary" style={styles.subtitle}>
+                {t.lookupSubtitle}
+              </ThemedText>
+            </View>
+          </ThemedView>
 
           <ThemedView type="backgroundElement" style={[styles.panel, { borderColor: theme.border }]}> 
             <View style={styles.fieldGroup}>
@@ -117,7 +219,7 @@ export default function LookupScreen() {
                 closeLabel={t.closeLabel}
                 selectedCountryCode={countryCode}
                 title={t.countryPickerTitle}
-                onSelect={setCountryCode}
+                onSelect={handleCountrySelect}
               />
             </View>
 
@@ -136,28 +238,34 @@ export default function LookupScreen() {
                     backgroundColor: theme.background,
                     borderColor: theme.border,
                     color: theme.text,
+                    fontFamily: Fonts.mono,
                   },
                 ]}
-                value={vatNumber}
+                value={lookupInput}
               />
-              <ThemedText themeColor="textSecondary" style={styles.helperText}>
-                {t.vatHint}
-              </ThemedText>
             </View>
 
-            <Pressable disabled={loading} onPress={() => void runLookup()}>
+            <Pressable
+              disabled={loading || !isHydrated || isPurchasePending || isRestorePending}
+              onPress={() => void (!canLookup ? handlePurchase() : runLookup())}>
               {({ pressed }) => (
                 <ThemedView
                   style={[
                     styles.button,
                     {
                       backgroundColor: theme.accent,
-                      opacity: pressed || loading ? 0.85 : 1,
+                      opacity: pressed || loading || isPurchasePending || isRestorePending ? 0.85 : 1,
                     },
                   ]}>
-                  {loading ? <ActivityIndicator color="#ffffff" /> : null}
+                  {loading || isPurchasePending ? <ActivityIndicator color="#ffffff" /> : null}
                   <ThemedText style={styles.buttonText}>
-                    {loading ? t.lookupButtonLoading : t.lookupButton}
+                    {loading
+                      ? t.lookupButtonLoading
+                      : isPurchasePending
+                        ? billing.subscribeLoadingLabel
+                        : !canLookup
+                          ? billing.lookupLockedLabel
+                          : t.lookupButton}
                   </ThemedText>
                 </ThemedView>
               )}
@@ -177,9 +285,7 @@ export default function LookupScreen() {
               addressLabel={t.addressLabel}
               companyLabel={t.companyLabel}
               emptyValueLabel={t.emptyValueLabel}
-              formatDate={formatDate}
               invalidLabel={t.invalidLabel}
-              requestDateLabel={t.requestDateLabel}
               result={result}
               sourceLabel={t.sourceLabel}
               title={t.resultTitle}
@@ -187,13 +293,11 @@ export default function LookupScreen() {
             />
           ) : null}
 
-          <ThemedView type="backgroundElement" style={[styles.footerCard, { borderColor: theme.border }]}> 
-            <ThemedText type="smallBold">{t.noticeTitle}</ThemedText>
-            <ThemedText themeColor="textSecondary" style={styles.noticeText}>
-              {t.noticeBody}
+            <ThemedText themeColor="textSecondary" type="small" style={styles.noticeText}>
+              {t.noticeTitle}: {t.noticeBody}
             </ThemedText>
-          </ThemedView>
-        </ScrollView>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </ThemedView>
   );
@@ -209,7 +313,11 @@ const styles = StyleSheet.create({
     flex: 1,
     maxWidth: MaxContentWidth,
   },
+  keyboardAvoidingView: {
+    flex: 1,
+  },
   scrollContent: {
+    flexGrow: 1,
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.five,
     paddingBottom: BottomTabInset + Spacing.five,
@@ -218,18 +326,43 @@ const styles = StyleSheet.create({
   header: {
     gap: Spacing.two,
   },
-  eyebrow: {
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
+  heroCard: {
+    borderRadius: Spacing.four,
+    borderWidth: 1,
+    gap: Spacing.three,
+    padding: Spacing.four,
+  },
+  heroTopRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'flex-start',
+  },
+  lookupStatusPill: {
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+  },
+  titleText: {
+    fontSize: 34,
+    fontWeight: '700',
+    lineHeight: 40,
+    maxWidth: 520,
   },
   subtitle: {
     maxWidth: 560,
+    lineHeight: 24,
   },
   panel: {
     gap: Spacing.three,
     borderRadius: Spacing.four,
     borderWidth: 1,
     padding: Spacing.four,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 1,
   },
   fieldGroup: {
     gap: Spacing.two,
@@ -241,9 +374,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.three,
-  },
-  helperText: {
-    lineHeight: 20,
   },
   button: {
     alignItems: 'center',
@@ -269,13 +399,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     lineHeight: 22,
   },
-  footerCard: {
-    borderRadius: Spacing.four,
-    borderWidth: 1,
-    gap: Spacing.two,
-    padding: Spacing.four,
-  },
   noticeText: {
-    lineHeight: 22,
+    lineHeight: 20,
+    paddingHorizontal: Spacing.one,
   },
 });

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SymbolView } from 'expo-symbols';
 import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -15,6 +16,16 @@ type CountryPickerProps = {
   selectedCountryCode: string;
   title: string;
 };
+
+function getFlagEmoji(countryCode: string) {
+  const normalizedCode = countryCode === 'EL' ? 'GR' : countryCode === 'XI' ? 'GB' : countryCode;
+
+  if (!/^[A-Z]{2}$/.test(normalizedCode)) {
+    return '🏳️';
+  }
+
+  return String.fromCodePoint(...normalizedCode.split('').map((char) => 127397 + char.charCodeAt(0)));
+}
 
 export function CountryPicker({
   closeLabel,
@@ -38,11 +49,19 @@ export function CountryPicker({
                 opacity: pressed ? 0.85 : 1,
               },
             ]}>
-            <View>
-              <ThemedText type="smallBold">{selectedCountryCode}</ThemedText>
-              <ThemedText>{getCountryName(selectedCountryCode)}</ThemedText>
-            </View>
-            <ThemedText themeColor="textSecondary">v</ThemedText>
+              <View style={styles.triggerCopy}>
+                <ThemedText style={styles.flagText}>{getFlagEmoji(selectedCountryCode)}</ThemedText>
+                <View style={styles.triggerLabelRow}>
+                  <ThemedText type="smallBold">{selectedCountryCode}</ThemedText>
+                  <ThemedText themeColor="textSecondary">{getCountryName(selectedCountryCode)}</ThemedText>
+                </View>
+              </View>
+            <SymbolView
+              name={{ ios: 'chevron.down', android: 'keyboard_arrow_down', web: 'keyboard_arrow_down' }}
+              size={18}
+              weight="medium"
+              tintColor={theme.textSecondary}
+            />
           </ThemedView>
         )}
       </Pressable>
@@ -91,9 +110,12 @@ export function CountryPicker({
                           opacity: pressed ? 0.85 : 1,
                         },
                       ]}>
-                      <View style={styles.listCopy}>
-                        <ThemedText type="smallBold">{item.code}</ThemedText>
-                        <ThemedText>{item.name}</ThemedText>
+                      <View style={styles.listCopyRow}>
+                        <ThemedText style={styles.flagText}>{getFlagEmoji(item.code)}</ThemedText>
+                        <View style={styles.listInlineCopy}>
+                          <ThemedText type="smallBold">{item.code}</ThemedText>
+                          <ThemedText themeColor="textSecondary">{item.name}</ThemedText>
+                        </View>
                       </View>
                       <ThemedText style={{ color: selected ? theme.accent : theme.textSecondary }} type="smallBold">
                         {selected ? item.code : ''}
@@ -119,6 +141,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.three,
+  },
+  triggerCopy: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: Spacing.three,
+  },
+  triggerLabelRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexShrink: 1,
+    gap: Spacing.two,
   },
   modalSafeArea: {
     flex: 1,
@@ -149,7 +182,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.three,
   },
-  listCopy: {
-    gap: Spacing.one,
+  listCopyRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: Spacing.three,
+  },
+  listInlineCopy: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexShrink: 1,
+    gap: Spacing.two,
+  },
+  flagText: {
+    fontSize: 24,
   },
 });
