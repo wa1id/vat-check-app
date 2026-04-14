@@ -109,6 +109,15 @@ You can also send separate values:
 
 - Import `apps/api` into Vercel as a Next.js project
 - No secret environment variables are required for the VIES integration
+- GitHub repository: `https://github.com/wa1id/vat-check-app`
+
+Manual Vercel setup:
+
+1. Import `wa1id/vat-check-app` from GitHub
+2. Set the Root Directory to `apps/api`
+3. Keep `pnpm` as the package manager
+4. No runtime environment variables are required for the backend
+5. Deploy
 
 ### Mobile
 
