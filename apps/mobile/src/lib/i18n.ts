@@ -4,6 +4,55 @@ import type { VatLookupApiErrorCode } from '@vat-check/shared';
 
 type SupportedLanguage = 'de' | 'en' | 'es' | 'fr' | 'it' | 'nl' | 'pt';
 
+type BillingTranslationSet = {
+  billingTitle: string;
+  billingSubtitle: string;
+  freeLookupsIncludedLabel: string;
+  freeLookupLeftSingularLabel: string;
+  freeLookupsLeftLabel: string;
+  freeLookupAllowanceLabel: string;
+  freeLimitReachedBody: string;
+  lookupLockedLabel: string;
+  manageSubscriptionLabel: string;
+  mobileOnlyBillingLabel: string;
+  monthlyPlanLabel: string;
+  purchaseUnavailableBody: string;
+  restorePurchasesLabel: string;
+  restorePurchasesLoadingLabel: string;
+  subscribeLabel: string;
+  subscribeLoadingLabel: string;
+  subscriptionSetupHint: string;
+  unlimitedAccessLabel: string;
+  unlimitedLookupsLabel: string;
+};
+
+type SettingsTranslationSet = {
+  settingsTitle: string;
+  settingsSubtitle: string;
+  planSectionLabel: string;
+  statusActiveTitle: string;
+  statusActiveBody: string;
+  statusFreeTitle: string;
+  statusFreeBody: string;
+  freeChecksUsedLabel: string;
+  planLabel: string;
+  renewsLabel: string;
+  expiresLabel: string;
+  lifetimeLabel: string;
+  autoRenewNote: string;
+  unlockButton: string;
+  manageButton: string;
+  restoreButton: string;
+  restoringLabel: string;
+  supportSectionLabel: string;
+  privacyLabel: string;
+  termsLabel: string;
+  contactLabel: string;
+  aboutSectionLabel: string;
+  versionLabel: string;
+  dataPrivacyNote: string;
+};
+
 type TranslationSet = {
   addressLabel: string;
   appName: string;
@@ -16,6 +65,8 @@ type TranslationSet = {
   historyEmptyHint: string;
   historyEmptyLabel: string;
   historyLoadingLabel: string;
+  historyNoResultsHint: string;
+  historyNoResultsLabel: string;
   historySearchPlaceholder: string;
   historySubtitle: string;
   historyTitle: string;
@@ -42,7 +93,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
   en: {
     appName: 'VAT Check EU',
     lookupTitle: 'EU VAT lookup',
-    lookupSubtitle: 'Validate VAT numbers and read the latest trader details returned by VIES.',
+    lookupSubtitle: 'Enter a VAT number to see if it is valid and view the registered business details.',
     countryLabel: 'Country',
     countryPickerTitle: 'Choose country',
     vatLabel: 'VAT number',
@@ -66,6 +117,8 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     historyEmptyLabel: 'No saved lookups yet.',
     historyEmptyHint: 'Run a lookup and it will appear here automatically.',
     historyLoadingLabel: 'Loading saved lookups...',
+    historyNoResultsLabel: 'No matching lookups found.',
+    historyNoResultsHint: 'Try a different VAT number, company name, or country.',
     clearHistoryLabel: 'Clear history',
     lastCheckedLabel: 'Checked',
     rerunLabel: 'Run again',
@@ -84,7 +137,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
   nl: {
     appName: 'VAT Check EU',
     lookupTitle: 'EU-btw-controle',
-    lookupSubtitle: 'Controleer btw-nummers en bekijk de meest recente bedrijfsgegevens uit VIES.',
+    lookupSubtitle: 'Voer een btw-nummer in om meteen te zien of het geldig is en welke bedrijfsgegevens erbij horen.',
     countryLabel: 'Land',
     countryPickerTitle: 'Kies een land',
     vatLabel: 'Btw-nummer',
@@ -108,6 +161,8 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     historyEmptyLabel: 'Nog geen opgeslagen controles.',
     historyEmptyHint: 'Voer een controle uit en deze verschijnt hier automatisch.',
     historyLoadingLabel: 'Opgeslagen controles laden...',
+    historyNoResultsLabel: 'Geen overeenkomende controles gevonden.',
+    historyNoResultsHint: 'Probeer een ander btw-nummer, bedrijfsnaam of land.',
     clearHistoryLabel: 'Geschiedenis wissen',
     lastCheckedLabel: 'Gecontroleerd',
     rerunLabel: 'Opnieuw uitvoeren',
@@ -126,7 +181,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
   de: {
     appName: 'VAT Check EU',
     lookupTitle: 'EU-USt-IdNr.-Prufung',
-    lookupSubtitle: 'Prufen Sie Umsatzsteuer-IDs und lesen Sie die zuletzt von VIES gelieferten Firmendaten.',
+    lookupSubtitle: 'Geben Sie eine USt-IdNr. ein, um sofort zu sehen, ob sie gultig ist und welche Firmendaten dazu gehoren.',
     countryLabel: 'Land',
     countryPickerTitle: 'Land auswahlen',
     vatLabel: 'USt-IdNr.',
@@ -150,6 +205,8 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     historyEmptyLabel: 'Noch keine gespeicherten Abfragen.',
     historyEmptyHint: 'Fuhren Sie eine Prufung aus, dann erscheint sie hier automatisch.',
     historyLoadingLabel: 'Gespeicherte Abfragen werden geladen...',
+    historyNoResultsLabel: 'Keine passenden Abfragen gefunden.',
+    historyNoResultsHint: 'Versuchen Sie eine andere USt-IdNr., Firma oder ein anderes Land.',
     clearHistoryLabel: 'Verlauf loschen',
     lastCheckedLabel: 'Gepruft',
     rerunLabel: 'Erneut prufen',
@@ -168,7 +225,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
   fr: {
     appName: 'VAT Check EU',
     lookupTitle: 'Verification TVA UE',
-    lookupSubtitle: 'Verifiez les numeros de TVA et consultez les dernieres informations renvoyees par VIES.',
+    lookupSubtitle: 'Saisissez un numero de TVA pour voir tout de suite s il est valide et quelles informations d entreprise y sont liees.',
     countryLabel: 'Pays',
     countryPickerTitle: 'Choisir un pays',
     vatLabel: 'Numero de TVA',
@@ -192,6 +249,8 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     historyEmptyLabel: 'Aucune recherche enregistree pour le moment.',
     historyEmptyHint: 'Lancez une verification et elle apparaitra ici automatiquement.',
     historyLoadingLabel: 'Chargement des recherches enregistrees...',
+    historyNoResultsLabel: 'Aucune recherche correspondante trouvee.',
+    historyNoResultsHint: 'Essayez un autre numero de TVA, une autre entreprise ou un autre pays.',
     clearHistoryLabel: 'Effacer l historique',
     lastCheckedLabel: 'Verifie le',
     rerunLabel: 'Relancer',
@@ -210,7 +269,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
   es: {
     appName: 'VAT Check EU',
     lookupTitle: 'Consulta de IVA UE',
-    lookupSubtitle: 'Valida numeros de IVA y consulta los ultimos datos devueltos por VIES.',
+    lookupSubtitle: 'Introduce un numero de IVA para ver al instante si es valido y que datos de empresa tiene asociados.',
     countryLabel: 'Pais',
     countryPickerTitle: 'Elegir pais',
     vatLabel: 'Numero de IVA',
@@ -234,6 +293,8 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     historyEmptyLabel: 'Todavia no hay consultas guardadas.',
     historyEmptyHint: 'Haz una consulta y aparecera aqui automaticamente.',
     historyLoadingLabel: 'Cargando consultas guardadas...',
+    historyNoResultsLabel: 'No se encontraron consultas coincidentes.',
+    historyNoResultsHint: 'Prueba con otro IVA, empresa o pais.',
     clearHistoryLabel: 'Borrar historial',
     lastCheckedLabel: 'Consultado',
     rerunLabel: 'Ejecutar de nuevo',
@@ -252,7 +313,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
   it: {
     appName: 'VAT Check EU',
     lookupTitle: 'Controllo IVA UE',
-    lookupSubtitle: 'Verifica le partite IVA e consulta gli ultimi dati restituiti da VIES.',
+    lookupSubtitle: 'Inserisci una partita IVA per vedere subito se e valida e quali dati aziendali risultano associati.',
     countryLabel: 'Paese',
     countryPickerTitle: 'Scegli un paese',
     vatLabel: 'Partita IVA',
@@ -276,6 +337,8 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     historyEmptyLabel: 'Nessuna ricerca salvata.',
     historyEmptyHint: 'Esegui una verifica e apparira qui automaticamente.',
     historyLoadingLabel: 'Caricamento delle ricerche salvate...',
+    historyNoResultsLabel: 'Nessuna ricerca corrispondente trovata.',
+    historyNoResultsHint: 'Prova con un altra partita IVA, azienda o paese.',
     clearHistoryLabel: 'Cancella cronologia',
     lastCheckedLabel: 'Controllata',
     rerunLabel: 'Esegui di nuovo',
@@ -294,7 +357,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
   pt: {
     appName: 'VAT Check EU',
     lookupTitle: 'Consulta IVA UE',
-    lookupSubtitle: 'Valide numeros de IVA e veja os ultimos dados devolvidos pelo VIES.',
+    lookupSubtitle: 'Introduza um numero de IVA para ver de imediato se e valido e quais os dados da empresa associados.',
     countryLabel: 'Pais',
     countryPickerTitle: 'Escolher pais',
     vatLabel: 'Numero de IVA',
@@ -318,6 +381,8 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     historyEmptyLabel: 'Ainda nao existem consultas guardadas.',
     historyEmptyHint: 'Execute uma consulta e ela aparecera aqui automaticamente.',
     historyLoadingLabel: 'A carregar consultas guardadas...',
+    historyNoResultsLabel: 'Nao foram encontradas consultas correspondentes.',
+    historyNoResultsHint: 'Experimente outro IVA, empresa ou pais.',
     clearHistoryLabel: 'Limpar historico',
     lastCheckedLabel: 'Consultado',
     rerunLabel: 'Executar novamente',
@@ -332,6 +397,341 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
       TIMEOUT: 'O pedido demorou demasiado tempo. Tente novamente.',
       UPSTREAM_ERROR: 'O servico devolveu uma resposta inesperada.',
     },
+  },
+};
+
+const billingTranslations: Record<SupportedLanguage, BillingTranslationSet> = {
+  en: {
+    billingTitle: 'Subscription',
+    billingSubtitle: 'Use your two free lookups, then unlock unlimited VAT checks with the monthly plan.',
+    freeLookupsIncludedLabel: '2 free lookups included before billing starts.',
+    freeLookupLeftSingularLabel: 'free lookup left',
+    freeLookupsLeftLabel: 'free lookups left',
+    freeLookupAllowanceLabel: 'Free lookup allowance used',
+    freeLimitReachedBody: 'You have used your two free lookups. Subscribe to continue with unlimited checks.',
+    lookupLockedLabel: 'Unlock unlimited lookups',
+    manageSubscriptionLabel: 'Manage subscription',
+    mobileOnlyBillingLabel: 'Subscriptions are available only in the iOS and Android apps.',
+    monthlyPlanLabel: 'Unlimited plan',
+    purchaseUnavailableBody: 'Add your RevenueCat public keys to enable purchases in this build.',
+    restorePurchasesLabel: 'Restore purchases',
+    restorePurchasesLoadingLabel: 'Restoring...',
+    subscribeLabel: 'Subscribe for unlimited',
+    subscribeLoadingLabel: 'Starting purchase...',
+    subscriptionSetupHint: 'Create a current RevenueCat offering with a monthly package to sell the subscription.',
+    unlimitedAccessLabel: 'Unlimited active',
+    unlimitedLookupsLabel: 'Unlimited VAT lookups',
+  },
+  nl: {
+    billingTitle: 'Abonnement',
+    billingSubtitle: 'Gebruik je twee gratis controles en ontgrendel daarna onbeperkte btw-controles met het maandplan.',
+    freeLookupsIncludedLabel: '2 gratis controles inbegrepen voordat betaling start.',
+    freeLookupLeftSingularLabel: 'gratis controle over',
+    freeLookupsLeftLabel: 'gratis controles over',
+    freeLookupAllowanceLabel: 'Gebruikte gratis controles',
+    freeLimitReachedBody: 'Je hebt je twee gratis controles gebruikt. Neem een abonnement voor onbeperkte controles.',
+    lookupLockedLabel: 'Ontgrendel onbeperkt',
+    manageSubscriptionLabel: 'Beheer abonnement',
+    mobileOnlyBillingLabel: 'Abonnementen zijn alleen beschikbaar in de iOS- en Android-apps.',
+    monthlyPlanLabel: 'Onbeperkt plan',
+    purchaseUnavailableBody: 'Voeg je RevenueCat publieke sleutels toe om aankopen in deze build te activeren.',
+    restorePurchasesLabel: 'Aankopen herstellen',
+    restorePurchasesLoadingLabel: 'Herstellen...',
+    subscribeLabel: 'Abonneer voor onbeperkt',
+    subscribeLoadingLabel: 'Aankoop starten...',
+    subscriptionSetupHint: 'Maak een huidige RevenueCat-offering met een maandpakket om het abonnement te verkopen.',
+    unlimitedAccessLabel: 'Onbeperkt actief',
+    unlimitedLookupsLabel: 'Onbeperkte btw-controles',
+  },
+  de: {
+    billingTitle: 'Abonnement',
+    billingSubtitle: 'Nutzen Sie zwei kostenlose Abfragen und schalten Sie danach unbegrenzte VAT-Prufungen mit dem Monatsplan frei.',
+    freeLookupsIncludedLabel: '2 kostenlose Abfragen vor dem Abo enthalten.',
+    freeLookupLeftSingularLabel: 'kostenlose Abfrage ubrig',
+    freeLookupsLeftLabel: 'kostenlose Abfragen ubrig',
+    freeLookupAllowanceLabel: 'Verbrauchte Gratis-Abfragen',
+    freeLimitReachedBody: 'Ihre zwei kostenlosen Abfragen sind verbraucht. Abonnieren Sie fur unbegrenzte Prufungen.',
+    lookupLockedLabel: 'Unbegrenzt freischalten',
+    manageSubscriptionLabel: 'Abo verwalten',
+    mobileOnlyBillingLabel: 'Abonnements sind nur in den iOS- und Android-Apps verfugbar.',
+    monthlyPlanLabel: 'Unbegrenzt-Plan',
+    purchaseUnavailableBody: 'Fugen Sie Ihre offentlichen RevenueCat-Schlussel hinzu, um Kaufe in diesem Build zu aktivieren.',
+    restorePurchasesLabel: 'Kaufe wiederherstellen',
+    restorePurchasesLoadingLabel: 'Wird wiederhergestellt...',
+    subscribeLabel: 'Fur unbegrenzt abonnieren',
+    subscribeLoadingLabel: 'Kauf wird gestartet...',
+    subscriptionSetupHint: 'Erstellen Sie in RevenueCat ein aktuelles Offering mit einem Monatspaket fur das Abo.',
+    unlimitedAccessLabel: 'Unbegrenzt aktiv',
+    unlimitedLookupsLabel: 'Unbegrenzte VAT-Prufungen',
+  },
+  fr: {
+    billingTitle: 'Abonnement',
+    billingSubtitle: 'Utilisez vos deux recherches gratuites puis debloquez les verifications illimitees avec le forfait mensuel.',
+    freeLookupsIncludedLabel: '2 recherches gratuites incluses avant paiement.',
+    freeLookupLeftSingularLabel: 'recherche gratuite restante',
+    freeLookupsLeftLabel: 'recherches gratuites restantes',
+    freeLookupAllowanceLabel: 'Quota gratuit utilise',
+    freeLimitReachedBody: 'Vos deux recherches gratuites sont utilisees. Abonnez-vous pour continuer sans limite.',
+    lookupLockedLabel: 'Debloquer illimite',
+    manageSubscriptionLabel: 'Gerer l abonnement',
+    mobileOnlyBillingLabel: 'Les abonnements sont disponibles uniquement dans les apps iOS et Android.',
+    monthlyPlanLabel: 'Forfait illimite',
+    purchaseUnavailableBody: 'Ajoutez vos cles publiques RevenueCat pour activer les achats dans cette build.',
+    restorePurchasesLabel: 'Restaurer les achats',
+    restorePurchasesLoadingLabel: 'Restauration...',
+    subscribeLabel: 'S abonner en illimite',
+    subscribeLoadingLabel: 'Demarrage de l achat...',
+    subscriptionSetupHint: 'Creez une offering RevenueCat courante avec un package mensuel pour vendre l abonnement.',
+    unlimitedAccessLabel: 'Illimite actif',
+    unlimitedLookupsLabel: 'Recherches TVA illimitees',
+  },
+  es: {
+    billingTitle: 'Suscripcion',
+    billingSubtitle: 'Usa tus dos consultas gratis y despues desbloquea verificaciones ilimitadas con el plan mensual.',
+    freeLookupsIncludedLabel: '2 consultas gratis incluidas antes del cobro.',
+    freeLookupLeftSingularLabel: 'consulta gratis restante',
+    freeLookupsLeftLabel: 'consultas gratis restantes',
+    freeLookupAllowanceLabel: 'Consultas gratis usadas',
+    freeLimitReachedBody: 'Ya usaste tus dos consultas gratis. Suscribete para continuar sin limite.',
+    lookupLockedLabel: 'Desbloquear ilimitado',
+    manageSubscriptionLabel: 'Gestionar suscripcion',
+    mobileOnlyBillingLabel: 'Las suscripciones solo estan disponibles en las apps de iOS y Android.',
+    monthlyPlanLabel: 'Plan ilimitado',
+    purchaseUnavailableBody: 'Anade tus claves publicas de RevenueCat para activar compras en esta build.',
+    restorePurchasesLabel: 'Restaurar compras',
+    restorePurchasesLoadingLabel: 'Restaurando...',
+    subscribeLabel: 'Suscribirse sin limite',
+    subscribeLoadingLabel: 'Iniciando compra...',
+    subscriptionSetupHint: 'Crea una offering actual en RevenueCat con un paquete mensual para vender la suscripcion.',
+    unlimitedAccessLabel: 'Ilimitado activo',
+    unlimitedLookupsLabel: 'Consultas IVA ilimitadas',
+  },
+  it: {
+    billingTitle: 'Abbonamento',
+    billingSubtitle: 'Usa le tue due ricerche gratuite, poi sblocca verifiche illimitate con il piano mensile.',
+    freeLookupsIncludedLabel: '2 ricerche gratuite incluse prima del pagamento.',
+    freeLookupLeftSingularLabel: 'ricerca gratuita rimasta',
+    freeLookupsLeftLabel: 'ricerche gratuite rimaste',
+    freeLookupAllowanceLabel: 'Ricerche gratuite usate',
+    freeLimitReachedBody: 'Hai usato le tue due ricerche gratuite. Abbonati per continuare senza limiti.',
+    lookupLockedLabel: 'Sblocca illimitato',
+    manageSubscriptionLabel: 'Gestisci abbonamento',
+    mobileOnlyBillingLabel: 'Gli abbonamenti sono disponibili solo nelle app iOS e Android.',
+    monthlyPlanLabel: 'Piano illimitato',
+    purchaseUnavailableBody: 'Aggiungi le chiavi pubbliche RevenueCat per abilitare gli acquisti in questa build.',
+    restorePurchasesLabel: 'Ripristina acquisti',
+    restorePurchasesLoadingLabel: 'Ripristino...',
+    subscribeLabel: 'Abbonati senza limiti',
+    subscribeLoadingLabel: 'Avvio acquisto...',
+    subscriptionSetupHint: 'Crea un offering corrente in RevenueCat con un pacchetto mensile per vendere l abbonamento.',
+    unlimitedAccessLabel: 'Illimitato attivo',
+    unlimitedLookupsLabel: 'Ricerche IVA illimitate',
+  },
+  pt: {
+    billingTitle: 'Subscricao',
+    billingSubtitle: 'Use as suas duas consultas gratuitas e depois desbloqueie verificacoes ilimitadas com o plano mensal.',
+    freeLookupsIncludedLabel: '2 consultas gratuitas incluidas antes da cobranca.',
+    freeLookupLeftSingularLabel: 'consulta gratuita restante',
+    freeLookupsLeftLabel: 'consultas gratuitas restantes',
+    freeLookupAllowanceLabel: 'Consultas gratuitas usadas',
+    freeLimitReachedBody: 'Ja usou as suas duas consultas gratuitas. Subscreva para continuar sem limite.',
+    lookupLockedLabel: 'Desbloquear ilimitado',
+    manageSubscriptionLabel: 'Gerir subscricao',
+    mobileOnlyBillingLabel: 'As subscricoes so estao disponiveis nas apps iOS e Android.',
+    monthlyPlanLabel: 'Plano ilimitado',
+    purchaseUnavailableBody: 'Adicione as suas chaves publicas RevenueCat para ativar compras nesta build.',
+    restorePurchasesLabel: 'Restaurar compras',
+    restorePurchasesLoadingLabel: 'A restaurar...',
+    subscribeLabel: 'Subscrever ilimitado',
+    subscribeLoadingLabel: 'A iniciar compra...',
+    subscriptionSetupHint: 'Crie uma offering atual no RevenueCat com um pacote mensal para vender a subscricao.',
+    unlimitedAccessLabel: 'Ilimitado ativo',
+    unlimitedLookupsLabel: 'Consultas IVA ilimitadas',
+  },
+};
+
+const settingsTranslations: Record<SupportedLanguage, SettingsTranslationSet> = {
+  en: {
+    settingsTitle: 'Settings',
+    settingsSubtitle: 'Manage your plan and app preferences.',
+    planSectionLabel: 'Your plan',
+    statusActiveTitle: 'Pro · Unlimited',
+    statusActiveBody: 'You have unlimited VAT lookups. Thanks for subscribing!',
+    statusFreeTitle: 'Free plan',
+    statusFreeBody: 'Unlock unlimited VAT lookups with the monthly plan.',
+    freeChecksUsedLabel: '{used} of {limit} free checks used',
+    planLabel: 'Plan',
+    renewsLabel: 'Renews',
+    expiresLabel: 'Expires',
+    lifetimeLabel: 'Lifetime access',
+    autoRenewNote: 'Subscriptions auto-renew until canceled. Manage or cancel anytime in your App Store settings.',
+    unlockButton: 'Unlock unlimited',
+    manageButton: 'Manage subscription',
+    restoreButton: 'Restore purchases',
+    restoringLabel: 'Restoring…',
+    supportSectionLabel: 'Support & legal',
+    privacyLabel: 'Privacy policy',
+    termsLabel: 'Terms of use',
+    contactLabel: 'Contact support',
+    aboutSectionLabel: 'About',
+    versionLabel: 'Version',
+    dataPrivacyNote: 'Lookups are processed via the EU VIES service. History is stored only on this device.',
+  },
+  nl: {
+    settingsTitle: 'Instellingen',
+    settingsSubtitle: 'Beheer je abonnement en voorkeuren.',
+    planSectionLabel: 'Jouw abonnement',
+    statusActiveTitle: 'Pro · Onbeperkt',
+    statusActiveBody: 'Je hebt onbeperkte btw-controles. Bedankt voor je abonnement!',
+    statusFreeTitle: 'Gratis abonnement',
+    statusFreeBody: 'Ontgrendel onbeperkte btw-controles met het maandplan.',
+    freeChecksUsedLabel: '{used} van {limit} gratis controles gebruikt',
+    planLabel: 'Abonnement',
+    renewsLabel: 'Verlengt',
+    expiresLabel: 'Verloopt',
+    lifetimeLabel: 'Levenslange toegang',
+    autoRenewNote: 'Abonnementen verlengen automatisch tot je opzegt. Beheer of annuleer altijd in je App Store-instellingen.',
+    unlockButton: 'Ontgrendel onbeperkt',
+    manageButton: 'Abonnement beheren',
+    restoreButton: 'Aankopen herstellen',
+    restoringLabel: 'Herstellen…',
+    supportSectionLabel: 'Ondersteuning & juridisch',
+    privacyLabel: 'Privacybeleid',
+    termsLabel: 'Gebruiksvoorwaarden',
+    contactLabel: 'Contact opnemen',
+    aboutSectionLabel: 'Over',
+    versionLabel: 'Versie',
+    dataPrivacyNote: 'Controles verlopen via de EU VIES-service. Geschiedenis staat alleen op dit apparaat.',
+  },
+  de: {
+    settingsTitle: 'Einstellungen',
+    settingsSubtitle: 'Verwalten Sie Ihr Abo und Ihre Einstellungen.',
+    planSectionLabel: 'Ihr Tarif',
+    statusActiveTitle: 'Pro · Unbegrenzt',
+    statusActiveBody: 'Sie haben unbegrenzte VAT-Abfragen. Danke für Ihr Abo!',
+    statusFreeTitle: 'Kostenloser Tarif',
+    statusFreeBody: 'Schalten Sie unbegrenzte VAT-Abfragen mit dem Monatsplan frei.',
+    freeChecksUsedLabel: '{used} von {limit} kostenlosen Abfragen genutzt',
+    planLabel: 'Tarif',
+    renewsLabel: 'Verlängert sich',
+    expiresLabel: 'Läuft ab',
+    lifetimeLabel: 'Lebenslanger Zugang',
+    autoRenewNote: 'Abos verlängern sich automatisch bis zur Kündigung. Verwalten oder kündigen Sie jederzeit in den App-Store-Einstellungen.',
+    unlockButton: 'Unbegrenzt freischalten',
+    manageButton: 'Abo verwalten',
+    restoreButton: 'Käufe wiederherstellen',
+    restoringLabel: 'Wird wiederhergestellt…',
+    supportSectionLabel: 'Support & Rechtliches',
+    privacyLabel: 'Datenschutz',
+    termsLabel: 'Nutzungsbedingungen',
+    contactLabel: 'Support kontaktieren',
+    aboutSectionLabel: 'Über',
+    versionLabel: 'Version',
+    dataPrivacyNote: 'Abfragen laufen über den EU-VIES-Dienst. Der Verlauf bleibt nur auf diesem Gerät.',
+  },
+  fr: {
+    settingsTitle: 'Réglages',
+    settingsSubtitle: 'Gérez votre abonnement et vos préférences.',
+    planSectionLabel: 'Votre formule',
+    statusActiveTitle: 'Pro · Illimité',
+    statusActiveBody: 'Vous avez des recherches TVA illimitées. Merci de votre abonnement !',
+    statusFreeTitle: 'Formule gratuite',
+    statusFreeBody: 'Débloquez les recherches TVA illimitées avec le forfait mensuel.',
+    freeChecksUsedLabel: '{used} sur {limit} recherches gratuites utilisées',
+    planLabel: 'Formule',
+    renewsLabel: 'Renouvellement',
+    expiresLabel: 'Expire',
+    lifetimeLabel: 'Accès à vie',
+    autoRenewNote: 'Les abonnements se renouvellent automatiquement jusqu’à résiliation. Gérez ou résiliez à tout moment dans vos réglages App Store.',
+    unlockButton: 'Débloquer illimité',
+    manageButton: 'Gérer l’abonnement',
+    restoreButton: 'Restaurer les achats',
+    restoringLabel: 'Restauration…',
+    supportSectionLabel: 'Aide & mentions légales',
+    privacyLabel: 'Politique de confidentialité',
+    termsLabel: 'Conditions d’utilisation',
+    contactLabel: 'Contacter le support',
+    aboutSectionLabel: 'À propos',
+    versionLabel: 'Version',
+    dataPrivacyNote: 'Les recherches passent par le service VIES de l’UE. L’historique reste sur cet appareil.',
+  },
+  es: {
+    settingsTitle: 'Ajustes',
+    settingsSubtitle: 'Gestiona tu suscripción y preferencias.',
+    planSectionLabel: 'Tu plan',
+    statusActiveTitle: 'Pro · Ilimitado',
+    statusActiveBody: 'Tienes consultas de IVA ilimitadas. ¡Gracias por suscribirte!',
+    statusFreeTitle: 'Plan gratuito',
+    statusFreeBody: 'Desbloquea consultas de IVA ilimitadas con el plan mensual.',
+    freeChecksUsedLabel: '{used} de {limit} consultas gratis usadas',
+    planLabel: 'Plan',
+    renewsLabel: 'Se renueva',
+    expiresLabel: 'Caduca',
+    lifetimeLabel: 'Acceso de por vida',
+    autoRenewNote: 'Las suscripciones se renuevan automáticamente hasta que las canceles. Gestiónalas o cancélalas cuando quieras en los ajustes de la App Store.',
+    unlockButton: 'Desbloquear ilimitado',
+    manageButton: 'Gestionar suscripción',
+    restoreButton: 'Restaurar compras',
+    restoringLabel: 'Restaurando…',
+    supportSectionLabel: 'Ayuda y legal',
+    privacyLabel: 'Política de privacidad',
+    termsLabel: 'Términos de uso',
+    contactLabel: 'Contactar con soporte',
+    aboutSectionLabel: 'Acerca de',
+    versionLabel: 'Versión',
+    dataPrivacyNote: 'Las consultas se procesan vía el servicio VIES de la UE. El historial se guarda solo en este dispositivo.',
+  },
+  it: {
+    settingsTitle: 'Impostazioni',
+    settingsSubtitle: 'Gestisci abbonamento e preferenze.',
+    planSectionLabel: 'Il tuo piano',
+    statusActiveTitle: 'Pro · Illimitato',
+    statusActiveBody: 'Hai ricerche IVA illimitate. Grazie per l’abbonamento!',
+    statusFreeTitle: 'Piano gratuito',
+    statusFreeBody: 'Sblocca ricerche IVA illimitate con il piano mensile.',
+    freeChecksUsedLabel: '{used} di {limit} ricerche gratuite usate',
+    planLabel: 'Piano',
+    renewsLabel: 'Si rinnova',
+    expiresLabel: 'Scade',
+    lifetimeLabel: 'Accesso a vita',
+    autoRenewNote: 'Gli abbonamenti si rinnovano automaticamente fino alla disdetta. Gestiscili o annullali quando vuoi nelle impostazioni dell’App Store.',
+    unlockButton: 'Sblocca illimitato',
+    manageButton: 'Gestisci abbonamento',
+    restoreButton: 'Ripristina acquisti',
+    restoringLabel: 'Ripristino…',
+    supportSectionLabel: 'Assistenza e note legali',
+    privacyLabel: 'Informativa sulla privacy',
+    termsLabel: 'Termini d’uso',
+    contactLabel: 'Contatta l’assistenza',
+    aboutSectionLabel: 'Informazioni',
+    versionLabel: 'Versione',
+    dataPrivacyNote: 'Le ricerche passano dal servizio VIES dell’UE. La cronologia resta su questo dispositivo.',
+  },
+  pt: {
+    settingsTitle: 'Definições',
+    settingsSubtitle: 'Faça a gestão da subscrição e preferências.',
+    planSectionLabel: 'O seu plano',
+    statusActiveTitle: 'Pro · Ilimitado',
+    statusActiveBody: 'Tem consultas de IVA ilimitadas. Obrigado por subscrever!',
+    statusFreeTitle: 'Plano gratuito',
+    statusFreeBody: 'Desbloqueie consultas de IVA ilimitadas com o plano mensal.',
+    freeChecksUsedLabel: '{used} de {limit} consultas gratuitas usadas',
+    planLabel: 'Plano',
+    renewsLabel: 'Renova',
+    expiresLabel: 'Expira',
+    lifetimeLabel: 'Acesso vitalício',
+    autoRenewNote: 'As subscrições renovam automaticamente até cancelar. Faça a gestão ou cancele quando quiser nas definições da App Store.',
+    unlockButton: 'Desbloquear ilimitado',
+    manageButton: 'Gerir subscrição',
+    restoreButton: 'Restaurar compras',
+    restoringLabel: 'A restaurar…',
+    supportSectionLabel: 'Apoio e termos legais',
+    privacyLabel: 'Política de privacidade',
+    termsLabel: 'Termos de utilização',
+    contactLabel: 'Contactar o apoio',
+    aboutSectionLabel: 'Sobre',
+    versionLabel: 'Versão',
+    dataPrivacyNote: 'As consultas passam pelo serviço VIES da UE. O histórico fica apenas neste dispositivo.',
   },
 };
 
@@ -368,27 +768,58 @@ export function getCountryCodeForRegion(regionCode: string | null) {
   return supportedCountryCodes.has(normalizedRegion) ? normalizedRegion : 'NL';
 }
 
+function parseDisplayDate(value: string) {
+  const viesDateMatch = value.match(/^(\d{4}-\d{2}-\d{2})(?:[+-]\d{2}:\d{2})?$/);
+
+  if (viesDateMatch) {
+    return new Date(`${viesDateMatch[1]}T12:00:00`);
+  }
+
+  const parsedDate = new Date(value);
+
+  return Number.isNaN(parsedDate.getTime()) ? null : parsedDate;
+}
+
 export function useI18n() {
   const [locale] = useLocales();
   const language = resolveLanguage(locale.languageCode, locale.languageTag);
   const t = translations[language];
 
   function formatDate(value: string) {
-    return new Intl.DateTimeFormat(locale.languageTag, { dateStyle: 'medium' }).format(new Date(value));
+    const parsedDate = parseDisplayDate(value);
+
+    if (!parsedDate) {
+      return value;
+    }
+
+    return new Intl.DateTimeFormat(locale.languageTag, { dateStyle: 'medium' }).format(parsedDate);
   }
 
   function formatDateTime(value: string) {
+    const parsedDate = parseDisplayDate(value);
+
+    if (!parsedDate) {
+      return value;
+    }
+
     return new Intl.DateTimeFormat(locale.languageTag, {
       dateStyle: 'medium',
       timeStyle: 'short',
-    }).format(new Date(value));
+    }).format(parsedDate);
   }
 
   function translateError(code: VatLookupApiErrorCode) {
     return t.errors[code] ?? translations.en.errors[code];
   }
 
+  function formatFreeLookupsLeft(count: number) {
+    return `${count} ${count === 1 ? billingTranslations[language].freeLookupLeftSingularLabel : billingTranslations[language].freeLookupsLeftLabel}`;
+  }
+
   return {
+    billing: billingTranslations[language] ?? billingTranslations.en,
+    settings: settingsTranslations[language] ?? settingsTranslations.en,
+    formatFreeLookupsLeft,
     formatDate,
     formatDateTime,
     regionCode: locale.regionCode,

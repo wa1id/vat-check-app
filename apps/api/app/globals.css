@@ -24,3 +24,19 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+.legal-prose a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.legal-prose ul {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.25rem;
+  list-style-type: disc;
+}
+
+.legal-prose li {
+  padding-left: 0.25rem;
+}
