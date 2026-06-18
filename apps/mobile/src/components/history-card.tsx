@@ -1,10 +1,11 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { VatHistoryEntry } from '@vat-check/shared';
 
+import { PressableScale } from '@/components/pressable-scale';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type HistoryCardProps = {
@@ -16,6 +17,14 @@ type HistoryCardProps = {
   validLabel: string;
 };
 
+function getFlagEmoji(countryCode: string) {
+  const normalizedCode = countryCode === 'EL' ? 'GR' : countryCode === 'XI' ? 'GB' : countryCode;
+  if (!/^[A-Z]{2}$/.test(normalizedCode)) {
+    return '🏳️';
+  }
+  return String.fromCodePoint(...normalizedCode.split('').map((char) => 127397 + char.charCodeAt(0)));
+}
+
 export function HistoryCard({
   entry,
   formatDateTime,
@@ -26,64 +35,85 @@ export function HistoryCard({
 }: HistoryCardProps) {
   const theme = useTheme();
   const badgeColor = entry.valid ? theme.success : theme.danger;
+  const badgeSoft = entry.valid ? theme.successSoft : theme.dangerSoft;
 
   return (
-    <Pressable onPress={onPress}>
-      {({ pressed }) => (
-        <ThemedView
-          type="backgroundElement"
-          style={[
-            styles.card,
-            {
-              borderColor: theme.border,
-              opacity: pressed ? 0.86 : 1,
-            },
-          ]}>
-          <View style={styles.rowBetween}>
-            <View style={styles.copyColumn}>
-              <ThemedText type="smallBold">{entry.formattedVatNumber}</ThemedText>
-              <ThemedText>{entry.companyName ?? entry.countryName}</ThemedText>
-            </View>
-            <View style={[styles.badge, { backgroundColor: `${badgeColor}20`, borderColor: badgeColor }]}>
-              <ThemedText style={{ color: badgeColor }} type="smallBold">
-                {entry.valid ? validLabel : invalidLabel}
-              </ThemedText>
-            </View>
-          </View>
+    <PressableScale
+      accessibilityRole="button"
+      onPress={onPress}
+      scaleTo={0.98}
+      style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+      <View style={styles.topRow}>
+        <View style={[styles.flagTile, { backgroundColor: theme.backgroundSelected }]}>
+          <ThemedText style={styles.flagText}>{getFlagEmoji(entry.countryCode)}</ThemedText>
+        </View>
+        <View style={styles.copyColumn}>
+          <ThemedText style={[styles.vatText, { color: theme.text }]} numberOfLines={1}>
+            {entry.formattedVatNumber}
+          </ThemedText>
+          <ThemedText themeColor="textSecondary" numberOfLines={1}>
+            {entry.companyName ?? entry.countryName}
+          </ThemedText>
+        </View>
+        <View style={[styles.badge, { backgroundColor: badgeSoft, borderColor: badgeColor }]}>
+          <View style={[styles.badgeDot, { backgroundColor: badgeColor }]} />
+          <ThemedText style={{ color: badgeColor }} type="smallBold">
+            {entry.valid ? validLabel : invalidLabel}
+          </ThemedText>
+        </View>
+      </View>
 
-          <View style={styles.copyColumn}>
-            <ThemedText themeColor="textSecondary" type="smallBold">
-              {lastCheckedLabel}
-            </ThemedText>
-            <ThemedText themeColor="textSecondary">{formatDateTime(entry.lookedUpAt)}</ThemedText>
-          </View>
-        </ThemedView>
-      )}
-    </Pressable>
+      <ThemedText type="caption" themeColor="textTertiary">
+        {lastCheckedLabel} · {formatDateTime(entry.lookedUpAt)}
+      </ThemedText>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: Spacing.four,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     gap: Spacing.three,
-    padding: Spacing.four,
+    padding: Spacing.three,
   },
-  rowBetween: {
+  topRow: {
     alignItems: 'center',
     flexDirection: 'row',
     gap: Spacing.three,
-    justifyContent: 'space-between',
+  },
+  flagTile: {
+    alignItems: 'center',
+    borderRadius: Radius.sm,
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
+  },
+  flagText: {
+    fontSize: 24,
   },
   copyColumn: {
     flex: 1,
-    gap: Spacing.one,
+    gap: 2,
+    minWidth: 0,
+  },
+  vatText: {
+    fontFamily: Fonts.mono,
+    fontSize: 16,
+    fontWeight: '700',
   },
   badge: {
-    borderRadius: 999,
+    alignItems: 'center',
+    borderRadius: Radius.pill,
     borderWidth: 1,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
+    flexDirection: 'row',
+    gap: Spacing.one,
+    paddingHorizontal: Spacing.two,
+    paddingVertical: Spacing.half,
+  },
+  badgeDot: {
+    borderRadius: Radius.pill,
+    height: 6,
+    width: 6,
   },
 });

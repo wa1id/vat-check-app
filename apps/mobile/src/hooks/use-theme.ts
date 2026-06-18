@@ -1,10 +1,13 @@
-/**
- * Learn more about light and dark modes:
- * https://docs.expo.dev/guides/color-schemes/
- */
+import { Colors, type Theme } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
-import { Colors } from '@/constants/theme';
+/** Returns the active palette, following the system light/dark setting. */
+export function useTheme(): Theme {
+  const scheme = useColorScheme();
+  return Colors[scheme === 'dark' ? 'dark' : 'light'];
+}
 
-export function useTheme() {
-  return Colors.light;
+/** True when the system is in dark mode — handy for status bars and overlays. */
+export function useIsDark() {
+  return useColorScheme() === 'dark';
 }

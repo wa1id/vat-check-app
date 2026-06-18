@@ -26,6 +26,33 @@ type BillingTranslationSet = {
   unlimitedLookupsLabel: string;
 };
 
+type SettingsTranslationSet = {
+  settingsTitle: string;
+  settingsSubtitle: string;
+  planSectionLabel: string;
+  statusActiveTitle: string;
+  statusActiveBody: string;
+  statusFreeTitle: string;
+  statusFreeBody: string;
+  freeChecksUsedLabel: string;
+  planLabel: string;
+  renewsLabel: string;
+  expiresLabel: string;
+  lifetimeLabel: string;
+  autoRenewNote: string;
+  unlockButton: string;
+  manageButton: string;
+  restoreButton: string;
+  restoringLabel: string;
+  supportSectionLabel: string;
+  privacyLabel: string;
+  termsLabel: string;
+  contactLabel: string;
+  aboutSectionLabel: string;
+  versionLabel: string;
+  dataPrivacyNote: string;
+};
+
 type TranslationSet = {
   addressLabel: string;
   appName: string;
@@ -523,6 +550,191 @@ const billingTranslations: Record<SupportedLanguage, BillingTranslationSet> = {
   },
 };
 
+const settingsTranslations: Record<SupportedLanguage, SettingsTranslationSet> = {
+  en: {
+    settingsTitle: 'Settings',
+    settingsSubtitle: 'Manage your plan and app preferences.',
+    planSectionLabel: 'Your plan',
+    statusActiveTitle: 'Pro · Unlimited',
+    statusActiveBody: 'You have unlimited VAT lookups. Thanks for subscribing!',
+    statusFreeTitle: 'Free plan',
+    statusFreeBody: 'Unlock unlimited VAT lookups with the monthly plan.',
+    freeChecksUsedLabel: '{used} of {limit} free checks used',
+    planLabel: 'Plan',
+    renewsLabel: 'Renews',
+    expiresLabel: 'Expires',
+    lifetimeLabel: 'Lifetime access',
+    autoRenewNote: 'Subscriptions auto-renew until canceled. Manage or cancel anytime in your App Store settings.',
+    unlockButton: 'Unlock unlimited',
+    manageButton: 'Manage subscription',
+    restoreButton: 'Restore purchases',
+    restoringLabel: 'Restoring…',
+    supportSectionLabel: 'Support & legal',
+    privacyLabel: 'Privacy policy',
+    termsLabel: 'Terms of use',
+    contactLabel: 'Contact support',
+    aboutSectionLabel: 'About',
+    versionLabel: 'Version',
+    dataPrivacyNote: 'Lookups are processed via the EU VIES service. History is stored only on this device.',
+  },
+  nl: {
+    settingsTitle: 'Instellingen',
+    settingsSubtitle: 'Beheer je abonnement en voorkeuren.',
+    planSectionLabel: 'Jouw abonnement',
+    statusActiveTitle: 'Pro · Onbeperkt',
+    statusActiveBody: 'Je hebt onbeperkte btw-controles. Bedankt voor je abonnement!',
+    statusFreeTitle: 'Gratis abonnement',
+    statusFreeBody: 'Ontgrendel onbeperkte btw-controles met het maandplan.',
+    freeChecksUsedLabel: '{used} van {limit} gratis controles gebruikt',
+    planLabel: 'Abonnement',
+    renewsLabel: 'Verlengt',
+    expiresLabel: 'Verloopt',
+    lifetimeLabel: 'Levenslange toegang',
+    autoRenewNote: 'Abonnementen verlengen automatisch tot je opzegt. Beheer of annuleer altijd in je App Store-instellingen.',
+    unlockButton: 'Ontgrendel onbeperkt',
+    manageButton: 'Abonnement beheren',
+    restoreButton: 'Aankopen herstellen',
+    restoringLabel: 'Herstellen…',
+    supportSectionLabel: 'Ondersteuning & juridisch',
+    privacyLabel: 'Privacybeleid',
+    termsLabel: 'Gebruiksvoorwaarden',
+    contactLabel: 'Contact opnemen',
+    aboutSectionLabel: 'Over',
+    versionLabel: 'Versie',
+    dataPrivacyNote: 'Controles verlopen via de EU VIES-service. Geschiedenis staat alleen op dit apparaat.',
+  },
+  de: {
+    settingsTitle: 'Einstellungen',
+    settingsSubtitle: 'Verwalten Sie Ihr Abo und Ihre Einstellungen.',
+    planSectionLabel: 'Ihr Tarif',
+    statusActiveTitle: 'Pro · Unbegrenzt',
+    statusActiveBody: 'Sie haben unbegrenzte VAT-Abfragen. Danke für Ihr Abo!',
+    statusFreeTitle: 'Kostenloser Tarif',
+    statusFreeBody: 'Schalten Sie unbegrenzte VAT-Abfragen mit dem Monatsplan frei.',
+    freeChecksUsedLabel: '{used} von {limit} kostenlosen Abfragen genutzt',
+    planLabel: 'Tarif',
+    renewsLabel: 'Verlängert sich',
+    expiresLabel: 'Läuft ab',
+    lifetimeLabel: 'Lebenslanger Zugang',
+    autoRenewNote: 'Abos verlängern sich automatisch bis zur Kündigung. Verwalten oder kündigen Sie jederzeit in den App-Store-Einstellungen.',
+    unlockButton: 'Unbegrenzt freischalten',
+    manageButton: 'Abo verwalten',
+    restoreButton: 'Käufe wiederherstellen',
+    restoringLabel: 'Wird wiederhergestellt…',
+    supportSectionLabel: 'Support & Rechtliches',
+    privacyLabel: 'Datenschutz',
+    termsLabel: 'Nutzungsbedingungen',
+    contactLabel: 'Support kontaktieren',
+    aboutSectionLabel: 'Über',
+    versionLabel: 'Version',
+    dataPrivacyNote: 'Abfragen laufen über den EU-VIES-Dienst. Der Verlauf bleibt nur auf diesem Gerät.',
+  },
+  fr: {
+    settingsTitle: 'Réglages',
+    settingsSubtitle: 'Gérez votre abonnement et vos préférences.',
+    planSectionLabel: 'Votre formule',
+    statusActiveTitle: 'Pro · Illimité',
+    statusActiveBody: 'Vous avez des recherches TVA illimitées. Merci de votre abonnement !',
+    statusFreeTitle: 'Formule gratuite',
+    statusFreeBody: 'Débloquez les recherches TVA illimitées avec le forfait mensuel.',
+    freeChecksUsedLabel: '{used} sur {limit} recherches gratuites utilisées',
+    planLabel: 'Formule',
+    renewsLabel: 'Renouvellement',
+    expiresLabel: 'Expire',
+    lifetimeLabel: 'Accès à vie',
+    autoRenewNote: 'Les abonnements se renouvellent automatiquement jusqu’à résiliation. Gérez ou résiliez à tout moment dans vos réglages App Store.',
+    unlockButton: 'Débloquer illimité',
+    manageButton: 'Gérer l’abonnement',
+    restoreButton: 'Restaurer les achats',
+    restoringLabel: 'Restauration…',
+    supportSectionLabel: 'Aide & mentions légales',
+    privacyLabel: 'Politique de confidentialité',
+    termsLabel: 'Conditions d’utilisation',
+    contactLabel: 'Contacter le support',
+    aboutSectionLabel: 'À propos',
+    versionLabel: 'Version',
+    dataPrivacyNote: 'Les recherches passent par le service VIES de l’UE. L’historique reste sur cet appareil.',
+  },
+  es: {
+    settingsTitle: 'Ajustes',
+    settingsSubtitle: 'Gestiona tu suscripción y preferencias.',
+    planSectionLabel: 'Tu plan',
+    statusActiveTitle: 'Pro · Ilimitado',
+    statusActiveBody: 'Tienes consultas de IVA ilimitadas. ¡Gracias por suscribirte!',
+    statusFreeTitle: 'Plan gratuito',
+    statusFreeBody: 'Desbloquea consultas de IVA ilimitadas con el plan mensual.',
+    freeChecksUsedLabel: '{used} de {limit} consultas gratis usadas',
+    planLabel: 'Plan',
+    renewsLabel: 'Se renueva',
+    expiresLabel: 'Caduca',
+    lifetimeLabel: 'Acceso de por vida',
+    autoRenewNote: 'Las suscripciones se renuevan automáticamente hasta que las canceles. Gestiónalas o cancélalas cuando quieras en los ajustes de la App Store.',
+    unlockButton: 'Desbloquear ilimitado',
+    manageButton: 'Gestionar suscripción',
+    restoreButton: 'Restaurar compras',
+    restoringLabel: 'Restaurando…',
+    supportSectionLabel: 'Ayuda y legal',
+    privacyLabel: 'Política de privacidad',
+    termsLabel: 'Términos de uso',
+    contactLabel: 'Contactar con soporte',
+    aboutSectionLabel: 'Acerca de',
+    versionLabel: 'Versión',
+    dataPrivacyNote: 'Las consultas se procesan vía el servicio VIES de la UE. El historial se guarda solo en este dispositivo.',
+  },
+  it: {
+    settingsTitle: 'Impostazioni',
+    settingsSubtitle: 'Gestisci abbonamento e preferenze.',
+    planSectionLabel: 'Il tuo piano',
+    statusActiveTitle: 'Pro · Illimitato',
+    statusActiveBody: 'Hai ricerche IVA illimitate. Grazie per l’abbonamento!',
+    statusFreeTitle: 'Piano gratuito',
+    statusFreeBody: 'Sblocca ricerche IVA illimitate con il piano mensile.',
+    freeChecksUsedLabel: '{used} di {limit} ricerche gratuite usate',
+    planLabel: 'Piano',
+    renewsLabel: 'Si rinnova',
+    expiresLabel: 'Scade',
+    lifetimeLabel: 'Accesso a vita',
+    autoRenewNote: 'Gli abbonamenti si rinnovano automaticamente fino alla disdetta. Gestiscili o annullali quando vuoi nelle impostazioni dell’App Store.',
+    unlockButton: 'Sblocca illimitato',
+    manageButton: 'Gestisci abbonamento',
+    restoreButton: 'Ripristina acquisti',
+    restoringLabel: 'Ripristino…',
+    supportSectionLabel: 'Assistenza e note legali',
+    privacyLabel: 'Informativa sulla privacy',
+    termsLabel: 'Termini d’uso',
+    contactLabel: 'Contatta l’assistenza',
+    aboutSectionLabel: 'Informazioni',
+    versionLabel: 'Versione',
+    dataPrivacyNote: 'Le ricerche passano dal servizio VIES dell’UE. La cronologia resta su questo dispositivo.',
+  },
+  pt: {
+    settingsTitle: 'Definições',
+    settingsSubtitle: 'Faça a gestão da subscrição e preferências.',
+    planSectionLabel: 'O seu plano',
+    statusActiveTitle: 'Pro · Ilimitado',
+    statusActiveBody: 'Tem consultas de IVA ilimitadas. Obrigado por subscrever!',
+    statusFreeTitle: 'Plano gratuito',
+    statusFreeBody: 'Desbloqueie consultas de IVA ilimitadas com o plano mensal.',
+    freeChecksUsedLabel: '{used} de {limit} consultas gratuitas usadas',
+    planLabel: 'Plano',
+    renewsLabel: 'Renova',
+    expiresLabel: 'Expira',
+    lifetimeLabel: 'Acesso vitalício',
+    autoRenewNote: 'As subscrições renovam automaticamente até cancelar. Faça a gestão ou cancele quando quiser nas definições da App Store.',
+    unlockButton: 'Desbloquear ilimitado',
+    manageButton: 'Gerir subscrição',
+    restoreButton: 'Restaurar compras',
+    restoringLabel: 'A restaurar…',
+    supportSectionLabel: 'Apoio e termos legais',
+    privacyLabel: 'Política de privacidade',
+    termsLabel: 'Termos de utilização',
+    contactLabel: 'Contactar o apoio',
+    aboutSectionLabel: 'Sobre',
+    versionLabel: 'Versão',
+    dataPrivacyNote: 'As consultas passam pelo serviço VIES da UE. O histórico fica apenas neste dispositivo.',
+  },
+};
+
 const supportedCountryCodes = new Set([
   'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'EL', 'ES', 'FI', 'FR', 'HR', 'HU', 'IE',
   'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK', 'XI'
@@ -606,6 +818,7 @@ export function useI18n() {
 
   return {
     billing: billingTranslations[language] ?? billingTranslations.en,
+    settings: settingsTranslations[language] ?? settingsTranslations.en,
     formatFreeLookupsLeft,
     formatDate,
     formatDateTime,
