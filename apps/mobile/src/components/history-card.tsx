@@ -4,93 +4,68 @@ import type { VatHistoryEntry } from '@vat-check/shared';
 
 import { PressableScale } from '@/components/pressable-scale';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Fonts, Radius, Spacing } from '@/constants/theme';
+import { Fonts, Spacing } from '@/constants/theme';
+import { getFlagEmoji } from '@/lib/flags';
 import { useTheme } from '@/hooks/use-theme';
 
-type HistoryCardProps = {
+type HistoryRowProps = {
   entry: VatHistoryEntry;
   formatDateTime: (value: string) => string;
   invalidLabel: string;
   lastCheckedLabel: string;
   onPress: () => void;
+  /** Hide the timestamp line for the compact home-screen variant. */
+  showDate?: boolean;
   validLabel: string;
 };
 
-function getFlagEmoji(countryCode: string) {
-  const normalizedCode = countryCode === 'EL' ? 'GR' : countryCode === 'XI' ? 'GB' : countryCode;
-  if (!/^[A-Z]{2}$/.test(normalizedCode)) {
-    return '🏳️';
-  }
-  return String.fromCodePoint(...normalizedCode.split('').map((char) => 127397 + char.charCodeAt(0)));
-}
-
-export function HistoryCard({
+export function HistoryRow({
   entry,
   formatDateTime,
   invalidLabel,
   lastCheckedLabel,
   onPress,
+  showDate = true,
   validLabel,
-}: HistoryCardProps) {
+}: HistoryRowProps) {
   const theme = useTheme();
-  const badgeColor = entry.valid ? theme.success : theme.danger;
-  const badgeSoft = entry.valid ? theme.successSoft : theme.dangerSoft;
+  const verdictColor = entry.valid ? theme.success : theme.danger;
 
   return (
-    <PressableScale
-      accessibilityRole="button"
-      onPress={onPress}
-      scaleTo={0.98}
-      style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-      <View style={styles.topRow}>
-        <View style={[styles.flagTile, { backgroundColor: theme.backgroundSelected }]}>
-          <ThemedText style={styles.flagText}>{getFlagEmoji(entry.countryCode)}</ThemedText>
-        </View>
-        <View style={styles.copyColumn}>
-          <ThemedText style={[styles.vatText, { color: theme.text }]} numberOfLines={1}>
-            {entry.formattedVatNumber}
-          </ThemedText>
-          <ThemedText themeColor="textSecondary" numberOfLines={1}>
-            {entry.companyName ?? entry.countryName}
-          </ThemedText>
-        </View>
-        <View style={[styles.badge, { backgroundColor: badgeSoft, borderColor: badgeColor }]}>
-          <View style={[styles.badgeDot, { backgroundColor: badgeColor }]} />
-          <ThemedText style={{ color: badgeColor }} type="smallBold">
-            {entry.valid ? validLabel : invalidLabel}
-          </ThemedText>
-        </View>
+    <PressableScale accessibilityRole="button" onPress={onPress} scaleTo={0.985} style={styles.row}>
+      <ThemedText style={styles.flag}>{getFlagEmoji(entry.countryCode)}</ThemedText>
+      <View style={styles.copyColumn}>
+        <ThemedText style={[styles.vatText, { color: theme.text }]} numberOfLines={1}>
+          {entry.formattedVatNumber}
+        </ThemedText>
+        <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+          {entry.companyName ?? entry.countryName}
+        </ThemedText>
       </View>
-
-      <ThemedText type="caption" themeColor="textTertiary">
-        {lastCheckedLabel} · {formatDateTime(entry.lookedUpAt)}
-      </ThemedText>
+      <View style={styles.metaColumn}>
+        <ThemedText style={[styles.verdictText, { color: verdictColor }]}>
+          {entry.valid ? validLabel : invalidLabel}
+        </ThemedText>
+        {showDate ? (
+          <ThemedText style={[styles.dateText, { color: theme.textTertiary }]} numberOfLines={1}>
+            {lastCheckedLabel} · {formatDateTime(entry.lookedUpAt)}
+          </ThemedText>
+        ) : null}
+      </View>
     </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    gap: Spacing.three,
-    padding: Spacing.three,
-  },
-  topRow: {
+  row: {
     alignItems: 'center',
     flexDirection: 'row',
     gap: Spacing.three,
+    paddingVertical: Spacing.three,
   },
-  flagTile: {
-    alignItems: 'center',
-    borderRadius: Radius.sm,
-    height: 44,
-    justifyContent: 'center',
-    width: 44,
-  },
-  flagText: {
-    fontSize: 24,
+  flag: {
+    fontSize: 20,
+    lineHeight: 26,
   },
   copyColumn: {
     flex: 1,
@@ -99,21 +74,24 @@ const styles = StyleSheet.create({
   },
   vatText: {
     fontFamily: Fonts.mono,
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 15,
+    lineHeight: 20,
   },
-  badge: {
-    alignItems: 'center',
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: Spacing.one,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.half,
+  metaColumn: {
+    alignItems: 'flex-end',
+    flexShrink: 1,
+    gap: 2,
   },
-  badgeDot: {
-    borderRadius: Radius.pill,
-    height: 6,
-    width: 6,
+  verdictText: {
+    fontFamily: Fonts.monoBold,
+    fontSize: 10,
+    letterSpacing: 1,
+    lineHeight: 14,
+    textTransform: 'uppercase',
+  },
+  dateText: {
+    fontSize: 11,
+    fontWeight: '500',
+    lineHeight: 14,
   },
 });

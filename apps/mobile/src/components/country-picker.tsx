@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react';
-import { SymbolView } from 'expo-symbols';
 import { FlatList, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EU_COUNTRIES, getCountryName } from '@vat-check/shared';
 
+import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Radius, Spacing } from '@/constants/theme';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
+import { getFlagEmoji } from '@/lib/flags';
 import { useTheme } from '@/hooks/use-theme';
 
 type CountryPickerProps = {
@@ -18,16 +19,6 @@ type CountryPickerProps = {
   selectedCountryCode: string;
   title: string;
 };
-
-function getFlagEmoji(countryCode: string) {
-  const normalizedCode = countryCode === 'EL' ? 'GR' : countryCode === 'XI' ? 'GB' : countryCode;
-
-  if (!/^[A-Z]{2}$/.test(normalizedCode)) {
-    return '🏳️';
-  }
-
-  return String.fromCodePoint(...normalizedCode.split('').map((char) => 127397 + char.charCodeAt(0)));
-}
 
 export function CountryPicker({
   closeLabel,
@@ -58,26 +49,16 @@ export function CountryPicker({
   return (
     <>
       <PressableScale
+        accessibilityLabel={getCountryName(selectedCountryCode)}
         accessibilityRole="button"
         onPress={() => setOpen(true)}
-        scaleTo={0.98}
-        style={[styles.trigger, { backgroundColor: theme.backgroundSelected, borderColor: theme.borderStrong }]}>
-        <View style={styles.triggerCopy}>
-          <ThemedText style={styles.flagText}>{getFlagEmoji(selectedCountryCode)}</ThemedText>
-          <View style={styles.triggerLabelRow}>
-            <ThemedText type="smallBold">{selectedCountryCode}</ThemedText>
-            <ThemedText themeColor="textSecondary" numberOfLines={1}>
-              {getCountryName(selectedCountryCode)}
-            </ThemedText>
-          </View>
-        </View>
-        <SymbolView
-          name="chevron.up.chevron.down"
-          size={16}
-          weight="medium"
-          tintColor={theme.textSecondary}
-          fallback={<ThemedText themeColor="textSecondary">⌄</ThemedText>}
-        />
+        scaleTo={0.96}
+        style={[styles.plateTrigger, { backgroundColor: theme.accent }]}>
+        <ThemedText style={styles.plateFlag}>{getFlagEmoji(selectedCountryCode)}</ThemedText>
+        <ThemedText style={[styles.plateCode, { color: theme.onAccent }]}>
+          {selectedCountryCode}
+        </ThemedText>
+        <Icon name="chevron-down" size={12} color={theme.onAccent} />
       </PressableScale>
 
       <Modal animationType="slide" presentationStyle="pageSheet" visible={open} onRequestClose={close}>
@@ -97,13 +78,7 @@ export function CountryPicker({
             </View>
 
             <View style={[styles.searchWrap, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-              <SymbolView
-                name="magnifyingglass"
-                size={16}
-                weight="medium"
-                tintColor={theme.textTertiary}
-                fallback={<ThemedText themeColor="textTertiary">⌕</ThemedText>}
-              />
+              <Icon name="search" size={16} themeColor="textTertiary" />
               <TextInput
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -148,14 +123,7 @@ export function CountryPicker({
                             </ThemedText>
                           </View>
                         </View>
-                        {selected ? (
-                          <SymbolView
-                            name="checkmark.circle.fill"
-                            size={22}
-                            tintColor={theme.accent}
-                            fallback={<ThemedText themeColor="accent" type="smallBold">✓</ThemedText>}
-                          />
-                        ) : null}
+                        {selected ? <Icon name="check-circle" size={20} themeColor="accent" /> : null}
                       </ThemedView>
                     )}
                   </Pressable>
@@ -170,26 +138,24 @@ export function CountryPicker({
 }
 
 const styles = StyleSheet.create({
-  trigger: {
+  plateTrigger: {
     alignItems: 'center',
-    borderRadius: Radius.md,
-    borderWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
+    alignSelf: 'stretch',
+    gap: 2,
+    justifyContent: 'center',
+    minWidth: 64,
+    paddingHorizontal: Spacing.two,
+    paddingVertical: Spacing.two,
   },
-  triggerCopy: {
-    alignItems: 'center',
-    flex: 1,
-    flexDirection: 'row',
-    gap: Spacing.three,
+  plateFlag: {
+    fontSize: 18,
+    lineHeight: 22,
   },
-  triggerLabelRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    flexShrink: 1,
-    gap: Spacing.two,
+  plateCode: {
+    fontFamily: Fonts.monoBold,
+    fontSize: 15,
+    letterSpacing: 1,
+    lineHeight: 18,
   },
   modalFill: {
     flex: 1,

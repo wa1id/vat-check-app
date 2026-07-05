@@ -32,28 +32,30 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
   );
 }
 
+// Display roles use Space Grotesk, data roles use IBM Plex Mono; the loaded
+// cuts carry their own weight, so no fontWeight on those styles.
 const styles = StyleSheet.create({
   default: {
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 15,
+    lineHeight: 22,
     fontWeight: '500',
   },
   display: {
-    fontSize: 34,
-    lineHeight: 40,
-    fontWeight: '800',
+    fontFamily: Fonts.display,
+    fontSize: 27,
+    lineHeight: 33,
     letterSpacing: -0.5,
   },
   title: {
-    fontSize: 26,
-    lineHeight: 32,
-    fontWeight: '700',
+    fontFamily: Fonts.display,
+    fontSize: 20,
+    lineHeight: 26,
     letterSpacing: -0.3,
   },
   subtitle: {
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: '700',
+    fontFamily: Fonts.display,
+    fontSize: 17,
+    lineHeight: 23,
     letterSpacing: -0.2,
   },
   small: {
@@ -66,11 +68,12 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     fontWeight: '700',
   },
+  // Registry field label: mono caps, like a printed form.
   caption: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '700',
-    letterSpacing: 0.6,
+    fontFamily: Fonts.mono,
+    fontSize: 11,
+    lineHeight: 15,
+    letterSpacing: 1,
     textTransform: 'uppercase',
   },
   link: {
@@ -86,11 +89,9 @@ const styles = StyleSheet.create({
   mono: {
     fontFamily: Fonts.mono,
     fontSize: 16,
-    fontWeight: '600',
   },
   code: {
     fontFamily: Fonts.mono,
     fontSize: 12,
-    fontWeight: '600',
   },
 });

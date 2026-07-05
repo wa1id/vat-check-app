@@ -20,7 +20,9 @@ import RevenueCatUI, { CustomVariableValue, PAYWALL_RESULT } from 'react-native-
 const FREE_LOOKUP_LIMIT = 2;
 const FREE_LOOKUP_STORAGE_KEY = 'vat-check-eu.free-lookups-used.v1';
 const DEFAULT_ENTITLEMENT_ID = 'VAT Check EU Pro';
-const DEFAULT_REVENUECAT_API_KEY = 'test_KfMSbKlPDulqUOlBuYevyPaQYaY';
+// Test-store key: only ever used in dev builds. Production must supply
+// EXPO_PUBLIC_RC_API_KEY or a platform-specific key via EAS env vars.
+const DEV_FALLBACK_REVENUECAT_API_KEY = 'test_KfMSbKlPDulqUOlBuYevyPaQYaY';
 
 type BillingContextValue = {
   activeEntitlement: PurchasesEntitlementInfo | null;
@@ -51,15 +53,18 @@ function getRevenueCatApiKey() {
     return genericApiKey;
   }
 
-  if (Platform.OS === 'ios') {
-    return process.env.EXPO_PUBLIC_RC_APPLE_API_KEY?.trim() || DEFAULT_REVENUECAT_API_KEY;
+  const platformApiKey =
+    Platform.OS === 'ios'
+      ? process.env.EXPO_PUBLIC_RC_APPLE_API_KEY?.trim()
+      : Platform.OS === 'android'
+        ? process.env.EXPO_PUBLIC_RC_GOOGLE_API_KEY?.trim()
+        : undefined;
+
+  if (platformApiKey) {
+    return platformApiKey;
   }
 
-  if (Platform.OS === 'android') {
-    return process.env.EXPO_PUBLIC_RC_GOOGLE_API_KEY?.trim() || DEFAULT_REVENUECAT_API_KEY;
-  }
-
-  return DEFAULT_REVENUECAT_API_KEY;
+  return __DEV__ ? DEV_FALLBACK_REVENUECAT_API_KEY : undefined;
 }
 
 function getEntitlementId() {

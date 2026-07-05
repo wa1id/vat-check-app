@@ -1,14 +1,15 @@
 import Constants from 'expo-constants';
-import { SymbolView } from 'expo-symbols';
 import { openBrowserAsync } from 'expo-web-browser';
 import { type ReactNode } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Icon, type IconName } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
+import { SectionHeader } from '@/components/section-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, cardShadow, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { PRIVACY_POLICY_URL, SUPPORT_EMAIL, TERMS_URL } from '@/constants/links';
 import { useBilling } from '@/context/billing-context';
 import { useI18n } from '@/lib/i18n';
@@ -41,51 +42,38 @@ export default function SettingsScreen() {
           showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
             <ThemedText type="display">{settings.settingsTitle}</ThemedText>
-            <ThemedText themeColor="textSecondary">{settings.settingsSubtitle}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {settings.settingsSubtitle}
+            </ThemedText>
           </View>
 
-          {/* Plan card */}
-          <ThemedText type="caption" themeColor="textTertiary" style={styles.sectionLabel}>
-            {settings.planSectionLabel}
-          </ThemedText>
-          <ThemedView
-            type="backgroundElement"
-            style={[styles.planCard, { borderColor: theme.border }, cardShadow(theme.shadow)]}>
-            <View style={styles.planTop}>
-              <View
-                style={[
-                  styles.planIcon,
-                  { backgroundColor: hasActiveSubscription ? theme.successSoft : theme.accentSoft },
-                ]}>
-                <SymbolView
-                  name={hasActiveSubscription ? 'crown.fill' : 'sparkles'}
-                  size={24}
-                  tintColor={hasActiveSubscription ? theme.success : theme.accent}
-                  fallback={
-                    <ThemedText type="subtitle" style={{ color: hasActiveSubscription ? theme.success : theme.accent }}>
-                      ★
-                    </ThemedText>
-                  }
-                />
-              </View>
-              <View style={styles.planCopy}>
-                <ThemedText type="subtitle">
-                  {hasActiveSubscription ? settings.statusActiveTitle : settings.statusFreeTitle}
-                </ThemedText>
-                <ThemedText themeColor="textSecondary" style={styles.planBody}>
-                  {hasActiveSubscription ? settings.statusActiveBody : settings.statusFreeBody}
-                </ThemedText>
-              </View>
+          {/* Plan */}
+          <SectionHeader label={settings.planSectionLabel} />
+          <View style={styles.planSection}>
+            <View style={styles.planTitleRow}>
+              <Icon
+                name="star"
+                size={16}
+                color={hasActiveSubscription ? theme.gold : theme.accent}
+              />
+              <ThemedText type="subtitle">
+                {hasActiveSubscription ? settings.statusActiveTitle : settings.statusFreeTitle}
+              </ThemedText>
             </View>
+            <ThemedText type="small" themeColor="textSecondary">
+              {hasActiveSubscription ? settings.statusActiveBody : settings.statusFreeBody}
+            </ThemedText>
 
             {hasActiveSubscription && activeEntitlement ? (
-              <View style={[styles.detailBlock, { borderColor: theme.border }]}>
+              <View style={styles.detailBlock}>
                 <DetailLine
+                  border={theme.border}
                   label={settings.planLabel}
                   value={getPlanName(activeEntitlement.productIdentifier, settings.lifetimeLabel, Boolean(activeEntitlement.expirationDate))}
                 />
                 {activeEntitlement.expirationDate ? (
                   <DetailLine
+                    border={theme.border}
                     label={activeEntitlement.willRenew ? settings.renewsLabel : settings.expiresLabel}
                     value={formatDate(activeEntitlement.expirationDate)}
                   />
@@ -126,7 +114,7 @@ export default function SettingsScreen() {
                 {settings.autoRenewNote}
               </ThemedText>
             ) : null}
-          </ThemedView>
+          </View>
 
           {billingError ? (
             <ThemedText type="small" themeColor="danger" style={styles.errorText}>
@@ -135,42 +123,35 @@ export default function SettingsScreen() {
           ) : null}
 
           {/* Support & legal */}
-          <ThemedText type="caption" themeColor="textTertiary" style={styles.sectionLabel}>
-            {settings.supportSectionLabel}
-          </ThemedText>
-          <ThemedView type="backgroundElement" style={[styles.listCard, { borderColor: theme.border }]}>
+          <SectionHeader label={settings.supportSectionLabel} style={styles.sectionGap} />
+          <View>
             <LinkRow
-              icon="hand.raised.fill"
+              icon="shield"
               label={settings.privacyLabel}
               onPress={() => void openBrowserAsync(PRIVACY_POLICY_URL)}
-              theme={theme}
             />
             <Separator color={theme.border} />
             <LinkRow
-              icon="doc.text.fill"
+              icon="file-text"
               label={settings.termsLabel}
               onPress={() => void openBrowserAsync(TERMS_URL)}
-              theme={theme}
             />
             <Separator color={theme.border} />
             <LinkRow
-              icon="envelope.fill"
+              icon="mail"
               label={settings.contactLabel}
               onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)}
-              theme={theme}
             />
-          </ThemedView>
+          </View>
 
           {/* About */}
-          <ThemedText type="caption" themeColor="textTertiary" style={styles.sectionLabel}>
-            {settings.aboutSectionLabel}
-          </ThemedText>
-          <ThemedView type="backgroundElement" style={[styles.listCard, { borderColor: theme.border }]}>
-            <View style={styles.row}>
-              <ThemedText type="default">{settings.versionLabel}</ThemedText>
-              <ThemedText themeColor="textSecondary">{appVersion}</ThemedText>
-            </View>
-          </ThemedView>
+          <SectionHeader label={settings.aboutSectionLabel} style={styles.sectionGap} />
+          <View style={styles.row}>
+            <ThemedText type="default">{settings.versionLabel}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {appVersion}
+            </ThemedText>
+          </View>
 
           <ThemedText type="small" themeColor="textTertiary" style={styles.note}>
             {settings.dataPrivacyNote}
@@ -189,9 +170,9 @@ function getPlanName(productId: string, lifetimeLabel: string, hasExpiration: bo
   return base ? base.charAt(0).toUpperCase() + base.slice(1) : productId;
 }
 
-function DetailLine({ label, value }: { label: string; value: string }) {
+function DetailLine({ border, label, value }: { border: string; label: string; value: string }) {
   return (
-    <View style={styles.detailLine}>
+    <View style={[styles.detailLine, { borderBottomColor: border }]}>
       <ThemedText type="small" themeColor="textSecondary">
         {label}
       </ThemedText>
@@ -200,30 +181,14 @@ function DetailLine({ label, value }: { label: string; value: string }) {
   );
 }
 
-function LinkRow({
-  icon,
-  label,
-  onPress,
-  theme,
-}: {
-  icon: string;
-  label: string;
-  onPress: () => void;
-  theme: ReturnType<typeof useTheme>;
-}) {
+function LinkRow({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
     <PressableScale accessibilityRole="button" onPress={onPress} scaleTo={0.98} style={styles.row}>
       <View style={styles.rowLeft}>
-        <SymbolView name={icon as never} size={18} tintColor={theme.accent} fallback={null} />
+        <Icon name={icon} size={16} themeColor="accent" />
         <ThemedText type="default">{label}</ThemedText>
       </View>
-      <SymbolView
-        name="chevron.right"
-        size={14}
-        weight="semibold"
-        tintColor={theme.textTertiary}
-        fallback={<ThemedText themeColor="textTertiary">›</ThemedText>}
-      />
+      <Icon name="chevron-right" size={14} themeColor="textTertiary" />
     </PressableScale>
   );
 }
@@ -245,62 +210,45 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.four,
+    paddingTop: Spacing.three,
     paddingBottom: BottomTabInset + Spacing.five,
     gap: Spacing.two,
   },
   header: {
     gap: Spacing.one,
-    marginBottom: Spacing.two,
+    marginBottom: Spacing.three,
   },
-  sectionLabel: {
+  sectionGap: {
     marginTop: Spacing.three,
-    paddingHorizontal: Spacing.one,
   },
-  planCard: {
-    borderRadius: Radius.xl,
-    borderWidth: 1,
+  planSection: {
     gap: Spacing.three,
-    padding: Spacing.four,
+    paddingVertical: Spacing.two,
   },
-  planTop: {
-    flexDirection: 'row',
-    gap: Spacing.three,
-  },
-  planIcon: {
+  planTitleRow: {
     alignItems: 'center',
-    borderRadius: Radius.md,
-    height: 52,
-    justifyContent: 'center',
-    width: 52,
-  },
-  planCopy: {
-    flex: 1,
-    gap: Spacing.one,
-  },
-  planBody: {
-    lineHeight: 21,
+    flexDirection: 'row',
+    gap: Spacing.two,
   },
   detailBlock: {
-    borderRadius: Radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing.three,
+    gap: 0,
   },
   detailLine: {
     alignItems: 'center',
+    borderBottomWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingVertical: Spacing.two,
   },
   primaryButton: {
     alignItems: 'center',
-    borderRadius: Radius.md,
+    borderRadius: Radius.sm,
     justifyContent: 'center',
-    paddingVertical: Spacing.three,
+    paddingVertical: 12,
   },
   primaryButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontFamily: Fonts.display,
+    fontSize: 15,
   },
   restoreButton: {
     alignItems: 'center',
@@ -308,23 +256,15 @@ const styles = StyleSheet.create({
   },
   autoRenewNote: {
     lineHeight: 17,
-    textAlign: 'center',
   },
   errorText: {
-    paddingHorizontal: Spacing.one,
     lineHeight: 20,
-  },
-  listCard: {
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    overflow: 'hidden',
-    paddingHorizontal: Spacing.three,
   },
   row: {
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: Spacing.three,
+    paddingVertical: 14,
   },
   rowLeft: {
     alignItems: 'center',
@@ -337,6 +277,5 @@ const styles = StyleSheet.create({
   note: {
     lineHeight: 19,
     marginTop: Spacing.three,
-    paddingHorizontal: Spacing.one,
   },
 });
