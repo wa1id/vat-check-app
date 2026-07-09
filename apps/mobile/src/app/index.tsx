@@ -228,7 +228,6 @@ export default function LookupScreen() {
                   ]}>
                   <CountryPicker
                     closeLabel={t.closeLabel}
-                    searchPlaceholder={t.historySearchPlaceholder}
                     selectedCountryCode={countryCode}
                     title={t.countryPickerTitle}
                     onSelect={handleCountrySelect}
