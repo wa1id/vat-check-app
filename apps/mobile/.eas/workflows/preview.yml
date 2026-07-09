@@ -1,0 +1,36 @@
+name: Preview (develop)
+
+on:
+  push:
+    branches: ['develop']
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    environment: preview
+  get_ios_build:
+    name: Check for existing ios preview build
+    needs: [fingerprint]
+    type: get-build
+    params:
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      profile: preview
+      wait_for_in_progress: true
+  build_ios:
+    name: Build iOS preview
+    needs: [get_ios_build]
+    if: ${{ !needs.get_ios_build.outputs.build_id }}
+    type: build
+    params:
+      platform: ios
+      profile: preview
+  publish_ios_update:
+    name: Publish iOS update to preview
+    needs: [get_ios_build]
+    if: ${{ needs.get_ios_build.outputs.build_id }}
+    type: update
+    environment: preview
+    params:
+      branch: preview
+      platform: ios

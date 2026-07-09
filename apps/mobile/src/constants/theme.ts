@@ -1,6 +1,8 @@
 /**
- * Design system for VAT Check EU — "Trust Fintech" direction.
- * Deep-blue accent, crisp surfaces, generous whitespace, full light/dark support.
+ * Design system for VAT Check EU — "Registry Document" direction.
+ * The app borrows from the EU's own material world: registration plates,
+ * stamped certificates, ruled registry rows. Paper surfaces, ink-navy text,
+ * institutional EU blue, star gold reserved for premium moments.
  * Token keys are identical across light/dark so `theme[token]` is always safe.
  */
 
@@ -11,52 +13,57 @@ import { Platform } from 'react-native';
 export const Colors = {
   light: {
     // surfaces
-    background: '#EDF2FB',
+    background: '#F4F4EF',
     backgroundElement: '#FFFFFF',
     backgroundElevated: '#FFFFFF',
-    backgroundSelected: '#E6EDFF',
+    backgroundSelected: '#EAEDF7',
     // text
-    text: '#0B1B3B',
-    textSecondary: '#56678A',
-    textTertiary: '#8593B0',
+    text: '#0F1A2E',
+    textSecondary: '#4C5870',
+    textTertiary: '#7C8699',
     // lines
-    border: '#E2E9F6',
-    borderStrong: '#CBD6EC',
+    border: '#E4E4DD',
+    borderStrong: '#C9CBC2',
     // brand
-    accent: '#1B5CF6',
-    accentPressed: '#1247D0',
-    accentSoft: '#E6EDFF',
+    accent: '#1E3FBA',
+    accentPressed: '#152E8F',
+    accentSoft: '#E7EBFA',
     onAccent: '#FFFFFF',
+    // star gold — premium and celebratory moments only
+    gold: '#B8860B',
+    goldSoft: '#F7EFD4',
     // semantic
-    success: '#0E9F6E',
-    successSoft: '#E1F5EE',
-    danger: '#E5484D',
-    dangerSoft: '#FBE7E8',
-    warning: '#C77700',
-    warningSoft: '#FBEFD6',
+    success: '#1B7F4D',
+    successSoft: '#E2F1E7',
+    danger: '#BF3B3F',
+    dangerSoft: '#F9E7E5',
+    warning: '#B27400',
+    warningSoft: '#F7ECD2',
     // misc
-    shadow: '#0B1B3B',
+    shadow: '#0F1A2E',
   },
   dark: {
-    background: '#070C18',
-    backgroundElement: '#111A2E',
-    backgroundElevated: '#172139',
-    backgroundSelected: '#1E2C4D',
-    text: '#F4F8FF',
-    textSecondary: '#A7B6D6',
-    textTertiary: '#6E7FA3',
-    border: '#222E47',
-    borderStrong: '#33415F',
-    accent: '#5A8BFF',
-    accentPressed: '#3D6FE0',
-    accentSoft: '#172642',
-    onAccent: '#FFFFFF',
-    success: '#34D399',
-    successSoft: '#10241E',
-    danger: '#FF6B6F',
-    dangerSoft: '#2A1417',
-    warning: '#F5B14C',
-    warningSoft: '#2A2008',
+    background: '#0C111C',
+    backgroundElement: '#151B29',
+    backgroundElevated: '#1A2233',
+    backgroundSelected: '#222C42',
+    text: '#F2F4F8',
+    textSecondary: '#A9B2C4',
+    textTertiary: '#707A8E',
+    border: '#252D3F',
+    borderStrong: '#39435A',
+    accent: '#7E97EE',
+    accentPressed: '#6379CF',
+    accentSoft: '#1D2742',
+    onAccent: '#0D1430',
+    gold: '#E3B23C',
+    goldSoft: '#2E2612',
+    success: '#4CC38A',
+    successSoft: '#15271E',
+    danger: '#E86A6E',
+    dangerSoft: '#2C171A',
+    warning: '#E0A94E',
+    warningSoft: '#2A2210',
     shadow: '#000000',
   },
 } as const;
@@ -64,26 +71,20 @@ export const Colors = {
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 export type Theme = Record<ThemeColor, string>;
 
-export const Fonts = Platform.select({
-  ios: {
-    sans: 'system-ui',
-    serif: 'ui-serif',
-    rounded: 'ui-rounded',
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
+/**
+ * Loaded in app/_layout via useFonts. Display = Space Grotesk (geometric,
+ * technical); mono = IBM Plex Mono (registry data, field labels).
+ * Body text stays on the platform sans for legibility.
+ * NB: don't combine these families with fontWeight — Android would
+ * synthesize a fake bold over the real cut.
+ */
+export const Fonts = {
+  display: 'SpaceGrotesk_700Bold',
+  displayMedium: 'SpaceGrotesk_500Medium',
+  mono: 'IBMPlexMono_600SemiBold',
+  monoMedium: 'IBMPlexMono_500Medium',
+  monoBold: 'IBMPlexMono_700Bold',
+} as const;
 
 export const Spacing = {
   half: 2,
@@ -95,11 +96,12 @@ export const Spacing = {
   six: 64,
 } as const;
 
+// Squarer than the usual app bubble — documents, not balloons.
 export const Radius = {
-  sm: 10,
-  md: 14,
-  lg: 20,
-  xl: 26,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
   pill: 999,
 } as const;
 
@@ -107,10 +109,10 @@ export const Radius = {
 export function cardShadow(shadowColor: string) {
   return {
     shadowColor,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.1,
-    shadowRadius: 24,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 1,
   } as const;
 }
 

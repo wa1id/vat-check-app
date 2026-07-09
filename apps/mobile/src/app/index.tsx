@@ -1,5 +1,4 @@
 import { useLocalSearchParams } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useEffect, useEffectEvent, useState } from 'react';
 import {
   ActivityIndicator,
@@ -14,14 +13,17 @@ import {
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { isEuCountryCode } from '@vat-check/shared';
+import { getCountryName, isEuCountryCode } from '@vat-check/shared';
 
 import { CountryPicker } from '@/components/country-picker';
+import { HistoryRow } from '@/components/history-card';
+import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
+import { SectionHeader } from '@/components/section-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { VatResultCard } from '@/components/vat-result-card';
-import { BottomTabInset, cardShadow, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useBilling } from '@/context/billing-context';
 import { useHistory } from '@/context/history-context';
 import { VatApiError, lookupVat } from '@/lib/api';
@@ -52,11 +54,8 @@ function detectCountryPrefix(value: string) {
 function createPrefilledInput(countryCode: string, vatNumber: string) {
   const compactValue = compactLookupInput(vatNumber);
 
-  if (!compactValue) {
-    return '';
-  }
-
-  return compactValue.startsWith(countryCode) ? compactValue : `${countryCode}${compactValue}`;
+  // The country lives in the plate band, so the input holds only the body.
+  return compactValue.startsWith(countryCode) ? compactValue.slice(2) : compactValue;
 }
 
 export default function LookupScreen() {
@@ -72,8 +71,8 @@ export default function LookupScreen() {
     recordLookup,
     remainingFreeLookups,
   } = useBilling();
-  const { addEntry } = useHistory();
-  const { billing, formatDate, formatFreeLookupsLeft, regionCode, t, translateError } = useI18n();
+  const { addEntry, entries } = useHistory();
+  const { billing, formatDate, formatDateTime, formatFreeLookupsLeft, regionCode, t, translateError } = useI18n();
 
   const [countryCode, setCountryCode] = useState(() => getCountryCodeForRegion(regionCode));
   const [lookupInput, setLookupInput] = useState('');
@@ -153,26 +152,26 @@ export default function LookupScreen() {
     const nextValue = sanitizeLookupInput(value);
     const detectedPrefix = detectCountryPrefix(nextValue);
 
-    setLookupInput(nextValue);
-
+    // A pasted full number flips the plate band and leaves the body in the input.
     if (detectedPrefix) {
       setCountryCode(detectedPrefix);
+      setLookupInput(compactLookupInput(nextValue).slice(2));
+      return;
     }
+
+    setLookupInput(nextValue);
   }
 
   function handleCountrySelect(nextCountryCode: string) {
     setCountryCode(nextCountryCode);
+  }
 
-    setLookupInput((currentValue) => {
-      const detectedPrefix = detectCountryPrefix(currentValue);
+  function handleRecentPress(entryCountryCode: string, entryVatNumber: string) {
+    const body = createPrefilledInput(entryCountryCode, entryVatNumber);
 
-      if (!detectedPrefix || detectedPrefix === nextCountryCode) {
-        return currentValue;
-      }
-
-      const compactValue = compactLookupInput(currentValue);
-      return `${nextCountryCode}${compactValue.slice(2)}`;
-    });
+    setCountryCode(entryCountryCode);
+    setLookupInput(body);
+    void runLookup(entryCountryCode, body);
   }
 
   const locked = isHydrated && !canLookup;
@@ -183,6 +182,7 @@ export default function LookupScreen() {
       : locked
         ? billing.lookupLockedLabel
         : t.lookupButton;
+  const recentEntries = entries.slice(0, 3);
 
   return (
     <ThemedView style={styles.container}>
@@ -198,76 +198,57 @@ export default function LookupScreen() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
             <View style={styles.hero}>
-              <View
-                style={[
-                  styles.statusPill,
-                  {
-                    backgroundColor: hasActiveSubscription ? theme.successSoft : theme.accentSoft,
-                  },
-                ]}>
+              <ThemedText type="display">{t.appName}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary" style={styles.subtitle}>
+                {t.lookupSubtitle}
+              </ThemedText>
+              <View style={styles.statusLine}>
                 <View
                   style={[
-                    styles.statusPillDot,
+                    styles.statusDot,
                     { backgroundColor: hasActiveSubscription ? theme.success : theme.accent },
                   ]}
                 />
-                <ThemedText
-                  type="caption"
-                  style={{ color: hasActiveSubscription ? theme.success : theme.accent }}>
+                <ThemedText type="caption" themeColor="textTertiary">
                   {lookupStatusLabel}
                 </ThemedText>
               </View>
-
-              <ThemedText type="display">{t.appName}</ThemedText>
-              <ThemedText themeColor="textSecondary" style={styles.subtitle}>
-                {t.lookupSubtitle}
-              </ThemedText>
             </View>
 
-            <ThemedView
-              type="backgroundElement"
-              style={[styles.panel, { borderColor: theme.border }, cardShadow(theme.shadow)]}>
+            <View style={styles.formSection}>
+              <SectionHeader label={t.vatLabel} />
               <View style={styles.fieldGroup}>
-                <ThemedText type="caption" themeColor="textTertiary">
-                  {t.countryLabel}
-                </ThemedText>
-                <CountryPicker
-                  closeLabel={t.closeLabel}
-                  searchPlaceholder={t.historySearchPlaceholder}
-                  selectedCountryCode={countryCode}
-                  title={t.countryPickerTitle}
-                  onSelect={handleCountrySelect}
-                />
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <ThemedText type="caption" themeColor="textTertiary">
-                  {t.vatLabel}
-                </ThemedText>
-                <TextInput
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  keyboardType="default"
-                  onBlur={() => setFocused(false)}
-                  onChangeText={handleVatChange}
-                  onFocus={() => setFocused(true)}
-                  onSubmitEditing={() => void (locked ? handlePurchase() : runLookup())}
-                  placeholder={t.vatPlaceholder}
-                  placeholderTextColor={theme.textTertiary}
-                  returnKeyType="search"
+                <View
                   style={[
-                    styles.input,
+                    styles.plateRow,
                     {
-                      backgroundColor: theme.background,
-                      borderColor: focused ? theme.accent : theme.border,
-                      color: theme.text,
-                      fontFamily: Fonts.mono,
+                      backgroundColor: theme.backgroundElement,
+                      borderColor: focused ? theme.accent : theme.borderStrong,
                     },
-                  ]}
-                  value={lookupInput}
-                />
+                  ]}>
+                  <CountryPicker
+                    closeLabel={t.closeLabel}
+                    selectedCountryCode={countryCode}
+                    title={t.countryPickerTitle}
+                    onSelect={handleCountrySelect}
+                  />
+                  <TextInput
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    keyboardType="default"
+                    onBlur={() => setFocused(false)}
+                    onChangeText={handleVatChange}
+                    onFocus={() => setFocused(true)}
+                    onSubmitEditing={() => void (locked ? handlePurchase() : runLookup())}
+                    placeholder={t.vatPlaceholder}
+                    placeholderTextColor={theme.textTertiary}
+                    returnKeyType="search"
+                    style={[styles.plateInput, { color: theme.text }]}
+                    value={lookupInput}
+                  />
+                </View>
                 <ThemedText type="small" themeColor="textTertiary" style={styles.hint}>
-                  {t.vatHint}
+                  {getCountryName(countryCode)} · {t.vatHint}
                 </ThemedText>
               </View>
 
@@ -279,28 +260,19 @@ export default function LookupScreen() {
                 {busy ? (
                   <ActivityIndicator color={theme.onAccent} />
                 ) : locked ? (
-                  <SymbolView name="lock.fill" size={18} tintColor={theme.onAccent} fallback={null} />
+                  <Icon name="lock" size={16} color={theme.onAccent} />
                 ) : null}
                 <ThemedText style={[styles.buttonText, { color: theme.onAccent }]}>{buttonLabel}</ThemedText>
-                {!busy && !locked ? (
-                  <SymbolView name="arrow.right" size={18} weight="bold" tintColor={theme.onAccent} fallback={null} />
-                ) : null}
+                {!busy && !locked ? <Icon name="arrow-right" size={16} color={theme.onAccent} /> : null}
               </PressableScale>
-            </ThemedView>
+            </View>
 
             {errorMessage ? (
               <Animated.View entering={FadeIn.duration(220)}>
-                <ThemedView
-                  type="backgroundElement"
-                  style={[styles.alert, { borderColor: theme.danger, backgroundColor: theme.dangerSoft }]}>
-                  <SymbolView
-                    name="exclamationmark.triangle.fill"
-                    size={18}
-                    tintColor={theme.danger}
-                    fallback={<ThemedText style={{ color: theme.danger }}>!</ThemedText>}
-                  />
+                <View style={[styles.alert, { borderLeftColor: theme.danger }]}>
+                  <Icon name="alert-triangle" size={16} themeColor="danger" />
                   <ThemedText style={[styles.alertText, { color: theme.danger }]}>{errorMessage}</ThemedText>
-                </ThemedView>
+                </View>
               </Animated.View>
             ) : null}
 
@@ -318,13 +290,31 @@ export default function LookupScreen() {
               />
             ) : null}
 
+            {!result && recentEntries.length > 0 ? (
+              <View style={styles.recentsSection}>
+                <SectionHeader label={t.historyTitle} />
+                <View>
+                  {recentEntries.map((entry) => (
+                    <View
+                      key={`${entry.formattedVatNumber}-${entry.lookedUpAt}`}
+                      style={[styles.recentRow, { borderBottomColor: theme.border }]}>
+                      <HistoryRow
+                        entry={entry}
+                        formatDateTime={formatDateTime}
+                        invalidLabel={t.invalidLabel}
+                        lastCheckedLabel={t.lastCheckedLabel}
+                        showDate={false}
+                        validLabel={t.validLabel}
+                        onPress={() => handleRecentPress(entry.countryCode, entry.formattedVatNumber)}
+                      />
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+
             <View style={styles.noticeRow}>
-              <SymbolView
-                name="info.circle"
-                size={15}
-                tintColor={theme.textTertiary}
-                fallback={<ThemedText themeColor="textTertiary" type="small">i</ThemedText>}
-              />
+              <Icon name="info" size={14} themeColor="textTertiary" />
               <ThemedText themeColor="textTertiary" type="small" style={styles.noticeText}>
                 {t.noticeBody}
               </ThemedText>
@@ -353,85 +343,92 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.four,
+    paddingTop: Spacing.three,
     paddingBottom: BottomTabInset + Spacing.five,
-    gap: Spacing.four,
+    gap: Spacing.three,
   },
   hero: {
-    gap: Spacing.two,
-  },
-  statusPill: {
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    borderRadius: Radius.pill,
-    flexDirection: 'row',
-    gap: Spacing.two,
-    marginBottom: Spacing.one,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-  },
-  statusPillDot: {
-    borderRadius: Radius.pill,
-    height: 7,
-    width: 7,
+    gap: Spacing.one,
   },
   subtitle: {
-    lineHeight: 24,
     maxWidth: 560,
   },
-  panel: {
+  statusLine: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: Spacing.two,
+    marginTop: Spacing.one,
+  },
+  statusDot: {
+    borderRadius: Radius.pill,
+    height: 6,
+    width: 6,
+  },
+  formSection: {
     gap: Spacing.three,
-    borderRadius: Radius.xl,
-    borderWidth: 1,
-    padding: Spacing.four,
+    marginTop: Spacing.two,
   },
   fieldGroup: {
     gap: Spacing.two,
   },
-  input: {
+  plateRow: {
+    alignItems: 'stretch',
     borderRadius: Radius.md,
     borderWidth: 1.5,
-    fontSize: 20,
-    fontWeight: '700',
+    flexDirection: 'row',
+    overflow: 'hidden',
+  },
+  plateInput: {
+    flex: 1,
+    fontFamily: Fonts.mono,
+    fontSize: 17,
     letterSpacing: 1,
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
+    paddingVertical: 12,
   },
   hint: {
     lineHeight: 18,
   },
   button: {
     alignItems: 'center',
-    borderRadius: Radius.md,
+    borderRadius: Radius.sm,
     flexDirection: 'row',
     gap: Spacing.two,
     justifyContent: 'center',
     paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
+    paddingVertical: 12,
   },
   buttonText: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontFamily: Fonts.display,
+    fontSize: 15,
   },
+  // Error as a ledger annotation: a rule in the margin, not a card.
   alert: {
     alignItems: 'center',
-    borderRadius: Radius.lg,
-    borderWidth: 1,
+    borderLeftWidth: 2,
     flexDirection: 'row',
     gap: Spacing.two,
-    padding: Spacing.three,
+    paddingLeft: Spacing.two + Spacing.half,
   },
   alertText: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '600',
-    lineHeight: 21,
+    lineHeight: 20,
+  },
+  recentsSection: {
+    gap: Spacing.one,
+    marginTop: Spacing.two,
+  },
+  recentRow: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   noticeRow: {
     alignItems: 'flex-start',
     flexDirection: 'row',
     gap: Spacing.two,
-    paddingHorizontal: Spacing.one,
+    marginTop: 'auto',
+    paddingTop: Spacing.two,
   },
   noticeText: {
     flex: 1,

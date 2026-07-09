@@ -1,9 +1,9 @@
-import { SymbolView } from 'expo-symbols';
 import { Share, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { splitAddressLines, type VatLookupResult } from '@vat-check/shared';
 
+import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -35,7 +35,6 @@ export function VatResultCard({
 }: VatResultCardProps) {
   const theme = useTheme();
   const accentColor = result.valid ? theme.success : theme.danger;
-  const softColor = result.valid ? theme.successSoft : theme.dangerSoft;
   const statusLabel = result.valid ? validLabel : invalidLabel;
   const addressLines = splitAddressLines(result.address);
 
@@ -55,37 +54,26 @@ export function VatResultCard({
       <ThemedView
         type="backgroundElement"
         style={[styles.card, { borderColor: theme.border }, cardShadow(theme.shadow)]}>
-        <View style={[styles.statusBar, { backgroundColor: softColor }]}>
-          <View style={[styles.statusDot, { backgroundColor: accentColor }]}>
-            <ThemedText style={styles.statusGlyph}>{result.valid ? '✓' : '✕'}</ThemedText>
-          </View>
-          <View style={styles.statusCopy}>
-            <ThemedText type="caption" style={{ color: accentColor }}>
-              {statusLabel}
+        <View style={[styles.topBand, { backgroundColor: theme.accent }]} />
+        <View style={styles.header}>
+          <View style={styles.headerCopy}>
+            <ThemedText type="caption" themeColor="textTertiary">
+              {sourceLabel} · EU VIES
             </ThemedText>
             <ThemedText
               adjustsFontSizeToFit
-              minimumFontScale={0.7}
+              minimumFontScale={0.6}
               numberOfLines={1}
               style={[styles.vatNumberText, { color: theme.text }]}>
               {result.formattedVatNumber}
             </ThemedText>
           </View>
-          <PressableScale
-            accessibilityLabel="Share"
-            accessibilityRole="button"
-            onPress={handleShare}
-            scaleTo={0.9}
-            style={[styles.shareButton, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-            <SymbolView
-              name="square.and.arrow.up"
-              size={20}
-              weight="semibold"
-              tintColor={theme.accent}
-              fallback={<ThemedText style={[styles.shareGlyph, { color: theme.accent }]}>↗</ThemedText>}
-            />
-          </PressableScale>
+          <View style={[styles.stamp, { borderColor: accentColor }]}>
+            <ThemedText style={[styles.stampText, { color: accentColor }]}>{statusLabel}</ThemedText>
+          </View>
         </View>
+
+        <Divider color={theme.border} />
 
         <View style={styles.body}>
           <DetailRow
@@ -109,14 +97,14 @@ export function VatResultCard({
                 {formatDate(result.requestDate)}
               </ThemedText>
             </View>
-            <View style={[styles.metaItem, styles.metaItemRight]}>
-              <ThemedText type="caption" themeColor="textTertiary">
-                {sourceLabel}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                EU VIES
-              </ThemedText>
-            </View>
+            <PressableScale
+              accessibilityLabel="Share"
+              accessibilityRole="button"
+              onPress={handleShare}
+              scaleTo={0.9}
+              style={[styles.shareButton, { borderColor: theme.borderStrong }]}>
+              <Icon name="share" size={16} themeColor="accent" />
+            </PressableScale>
           </View>
         </View>
       </ThemedView>
@@ -143,56 +131,59 @@ function Divider({ color }: { color: string }) {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: Radius.xl,
+    borderRadius: Radius.lg,
     borderWidth: 1,
     overflow: 'hidden',
   },
-  statusBar: {
+  // Certificate accent band along the document's top edge.
+  topBand: {
+    height: 3,
+  },
+  header: {
     alignItems: 'center',
     flexDirection: 'row',
     gap: Spacing.three,
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.three,
   },
-  statusDot: {
-    alignItems: 'center',
-    borderRadius: Radius.pill,
-    height: 40,
-    justifyContent: 'center',
-    width: 40,
-  },
-  statusGlyph: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '800',
-    lineHeight: 24,
-  },
-  statusCopy: {
+  headerCopy: {
     flex: 1,
-    gap: 2,
+    gap: Spacing.one,
     minWidth: 0,
   },
   vatNumberText: {
-    fontFamily: Fonts.mono,
-    fontSize: 24,
-    fontWeight: '700',
-    lineHeight: 30,
+    fontFamily: Fonts.monoBold,
+    fontSize: 19,
+    lineHeight: 24,
+  },
+  // The verdict, applied like a rubber stamp — slightly off-square,
+  // never perfectly aligned with the document underneath.
+  stamp: {
+    borderRadius: Radius.sm,
+    borderWidth: 2,
+    paddingHorizontal: Spacing.two + Spacing.half,
+    paddingVertical: Spacing.one,
+    transform: [{ rotate: '-6deg' }],
+  },
+  stampText: {
+    fontFamily: Fonts.monoBold,
+    fontSize: 14,
+    letterSpacing: 2,
+    lineHeight: 20,
+    textTransform: 'uppercase',
   },
   shareButton: {
     alignItems: 'center',
     borderRadius: Radius.pill,
     borderWidth: 1,
-    height: 40,
+    height: 36,
     justifyContent: 'center',
-    width: 40,
-  },
-  shareGlyph: {
-    fontSize: 18,
-    fontWeight: '600',
+    width: 36,
   },
   body: {
     gap: Spacing.three,
-    padding: Spacing.four,
+    padding: Spacing.three,
+    paddingTop: Spacing.three,
   },
   detailRow: {
     gap: Spacing.one,
@@ -204,14 +195,11 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
   },
   metaRow: {
+    alignItems: 'center',
     flexDirection: 'row',
-    gap: Spacing.three,
+    justifyContent: 'space-between',
   },
   metaItem: {
-    flex: 1,
     gap: Spacing.one,
-  },
-  metaItemRight: {
-    alignItems: 'flex-end',
   },
 });

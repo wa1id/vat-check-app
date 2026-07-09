@@ -1,10 +1,10 @@
 import { useDeferredValue, useState } from 'react';
-import { SymbolView } from 'expo-symbols';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
-import { HistoryCard } from '@/components/history-card';
+import { HistoryRow } from '@/components/history-card';
+import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -55,7 +55,9 @@ export default function HistoryScreen() {
             <View style={styles.headerRow}>
               <View style={styles.headerCopy}>
                 <ThemedText type="display">{t.historyTitle}</ThemedText>
-                <ThemedText themeColor="textSecondary">{t.historySubtitle}</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t.historySubtitle}
+                </ThemedText>
               </View>
 
               {hasSavedEntries ? (
@@ -63,7 +65,7 @@ export default function HistoryScreen() {
                   accessibilityRole="button"
                   onPress={() => void clearHistory()}
                   scaleTo={0.94}
-                  style={[styles.clearButton, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+                  style={styles.clearButton}>
                   <ThemedText type="smallBold" themeColor="danger">
                     {t.clearHistoryLabel}
                   </ThemedText>
@@ -74,12 +76,7 @@ export default function HistoryScreen() {
             {hasSavedEntries ? (
               <View
                 style={[styles.searchWrap, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-                <SymbolView
-                  name="magnifyingglass"
-                  size={16}
-                  tintColor={theme.textTertiary}
-                  fallback={<ThemedText themeColor="textTertiary">⌕</ThemedText>}
-                />
+                <Icon name="search" size={15} themeColor="textTertiary" />
                 <TextInput
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -93,39 +90,37 @@ export default function HistoryScreen() {
             ) : null}
 
             {filteredEntries.length ? (
-              filteredEntries.map((entry) => (
-                <HistoryCard
-                  entry={entry}
-                  formatDateTime={formatDateTime}
-                  invalidLabel={t.invalidLabel}
-                  key={`${entry.formattedVatNumber}-${entry.lookedUpAt}`}
-                  lastCheckedLabel={t.lastCheckedLabel}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/',
-                      params: {
-                        countryCode: entry.countryCode,
-                        lookupToken: String(Date.now()),
-                        vatNumber: entry.formattedVatNumber,
-                      },
-                    })
-                  }
-                  validLabel={t.validLabel}
-                />
-              ))
+              <View style={styles.list}>
+                {filteredEntries.map((entry) => (
+                  <View
+                    key={`${entry.formattedVatNumber}-${entry.lookedUpAt}`}
+                    style={[styles.listRow, { borderBottomColor: theme.border }]}>
+                    <HistoryRow
+                      entry={entry}
+                      formatDateTime={formatDateTime}
+                      invalidLabel={t.invalidLabel}
+                      lastCheckedLabel={t.lastCheckedLabel}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/',
+                          params: {
+                            countryCode: entry.countryCode,
+                            lookupToken: String(Date.now()),
+                            vatNumber: entry.formattedVatNumber,
+                          },
+                        })
+                      }
+                      validLabel={t.validLabel}
+                    />
+                  </View>
+                ))}
+              </View>
             ) : (
               <View style={styles.emptyCard}>
-                <View style={[styles.emptyIcon, { backgroundColor: theme.accentSoft }]}>
-                  <SymbolView
-                    name="clock.arrow.circlepath"
-                    size={30}
-                    tintColor={theme.accent}
-                    fallback={<ThemedText type="title" themeColor="accent">⏱</ThemedText>}
-                  />
-                </View>
+                <Icon name="clock" size={28} themeColor="textTertiary" />
                 <ThemedText type="subtitle">{emptyTitle}</ThemedText>
                 {isHydrated ? (
-                  <ThemedText themeColor="textSecondary" style={styles.emptyText}>
+                  <ThemedText type="small" themeColor="textSecondary" style={styles.emptyText}>
                     {emptyHint}
                   </ThemedText>
                 ) : null}
@@ -155,7 +150,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.four,
+    paddingTop: Spacing.three,
     paddingBottom: BottomTabInset + Spacing.five,
     gap: Spacing.three,
   },
@@ -170,11 +165,8 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   clearButton: {
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-    marginTop: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
+    marginTop: Spacing.one,
+    paddingVertical: Spacing.one,
   },
   searchWrap: {
     alignItems: 'center',
@@ -186,8 +178,14 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    fontSize: 16,
-    paddingVertical: Spacing.three,
+    fontSize: 15,
+    paddingVertical: 12,
+  },
+  list: {
+    gap: 0,
+  },
+  listRow: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   emptyCard: {
     alignItems: 'center',
@@ -195,16 +193,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.six,
   },
-  emptyIcon: {
-    alignItems: 'center',
-    borderRadius: Radius.pill,
-    height: 72,
-    justifyContent: 'center',
-    marginBottom: Spacing.two,
-    width: 72,
-  },
   emptyText: {
-    lineHeight: 22,
     textAlign: 'center',
   },
 });

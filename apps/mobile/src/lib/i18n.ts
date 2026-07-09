@@ -1,6 +1,9 @@
 import { useLocales } from 'expo-localization';
+import { Platform } from 'react-native';
 
 import type { VatLookupApiErrorCode } from '@vat-check/shared';
+
+const isAndroidStore = Platform.OS === 'android';
 
 type SupportedLanguage = 'de' | 'en' | 'es' | 'fr' | 'it' | 'nl' | 'pt';
 
@@ -564,7 +567,9 @@ const settingsTranslations: Record<SupportedLanguage, SettingsTranslationSet> = 
     renewsLabel: 'Renews',
     expiresLabel: 'Expires',
     lifetimeLabel: 'Lifetime access',
-    autoRenewNote: 'Subscriptions auto-renew until canceled. Manage or cancel anytime in your App Store settings.',
+    autoRenewNote: isAndroidStore
+      ? 'Subscriptions auto-renew until canceled. Manage or cancel anytime in your Google Play settings.'
+      : 'Subscriptions auto-renew until canceled. Manage or cancel anytime in your App Store settings.',
     unlockButton: 'Unlock unlimited',
     manageButton: 'Manage subscription',
     restoreButton: 'Restore purchases',
@@ -590,7 +595,9 @@ const settingsTranslations: Record<SupportedLanguage, SettingsTranslationSet> = 
     renewsLabel: 'Verlengt',
     expiresLabel: 'Verloopt',
     lifetimeLabel: 'Levenslange toegang',
-    autoRenewNote: 'Abonnementen verlengen automatisch tot je opzegt. Beheer of annuleer altijd in je App Store-instellingen.',
+    autoRenewNote: isAndroidStore
+      ? 'Abonnementen verlengen automatisch tot je opzegt. Beheer of annuleer altijd in je Google Play-instellingen.'
+      : 'Abonnementen verlengen automatisch tot je opzegt. Beheer of annuleer altijd in je App Store-instellingen.',
     unlockButton: 'Ontgrendel onbeperkt',
     manageButton: 'Abonnement beheren',
     restoreButton: 'Aankopen herstellen',
@@ -616,7 +623,9 @@ const settingsTranslations: Record<SupportedLanguage, SettingsTranslationSet> = 
     renewsLabel: 'Verlängert sich',
     expiresLabel: 'Läuft ab',
     lifetimeLabel: 'Lebenslanger Zugang',
-    autoRenewNote: 'Abos verlängern sich automatisch bis zur Kündigung. Verwalten oder kündigen Sie jederzeit in den App-Store-Einstellungen.',
+    autoRenewNote: isAndroidStore
+      ? 'Abos verlängern sich automatisch bis zur Kündigung. Verwalten oder kündigen Sie jederzeit in den Google Play-Einstellungen.'
+      : 'Abos verlängern sich automatisch bis zur Kündigung. Verwalten oder kündigen Sie jederzeit in den App-Store-Einstellungen.',
     unlockButton: 'Unbegrenzt freischalten',
     manageButton: 'Abo verwalten',
     restoreButton: 'Käufe wiederherstellen',
@@ -642,7 +651,9 @@ const settingsTranslations: Record<SupportedLanguage, SettingsTranslationSet> = 
     renewsLabel: 'Renouvellement',
     expiresLabel: 'Expire',
     lifetimeLabel: 'Accès à vie',
-    autoRenewNote: 'Les abonnements se renouvellent automatiquement jusqu’à résiliation. Gérez ou résiliez à tout moment dans vos réglages App Store.',
+    autoRenewNote: isAndroidStore
+      ? 'Les abonnements se renouvellent automatiquement jusqu’à résiliation. Gérez ou résiliez à tout moment dans vos réglages Google Play.'
+      : 'Les abonnements se renouvellent automatiquement jusqu’à résiliation. Gérez ou résiliez à tout moment dans vos réglages App Store.',
     unlockButton: 'Débloquer illimité',
     manageButton: 'Gérer l’abonnement',
     restoreButton: 'Restaurer les achats',
@@ -668,7 +679,9 @@ const settingsTranslations: Record<SupportedLanguage, SettingsTranslationSet> = 
     renewsLabel: 'Se renueva',
     expiresLabel: 'Caduca',
     lifetimeLabel: 'Acceso de por vida',
-    autoRenewNote: 'Las suscripciones se renuevan automáticamente hasta que las canceles. Gestiónalas o cancélalas cuando quieras en los ajustes de la App Store.',
+    autoRenewNote: isAndroidStore
+      ? 'Las suscripciones se renuevan automáticamente hasta que las canceles. Gestiónalas o cancélalas cuando quieras en los ajustes de Google Play.'
+      : 'Las suscripciones se renuevan automáticamente hasta que las canceles. Gestiónalas o cancélalas cuando quieras en los ajustes de la App Store.',
     unlockButton: 'Desbloquear ilimitado',
     manageButton: 'Gestionar suscripción',
     restoreButton: 'Restaurar compras',
@@ -694,7 +707,9 @@ const settingsTranslations: Record<SupportedLanguage, SettingsTranslationSet> = 
     renewsLabel: 'Si rinnova',
     expiresLabel: 'Scade',
     lifetimeLabel: 'Accesso a vita',
-    autoRenewNote: 'Gli abbonamenti si rinnovano automaticamente fino alla disdetta. Gestiscili o annullali quando vuoi nelle impostazioni dell’App Store.',
+    autoRenewNote: isAndroidStore
+      ? 'Gli abbonamenti si rinnovano automaticamente fino alla disdetta. Gestiscili o annullali quando vuoi nelle impostazioni di Google Play.'
+      : 'Gli abbonamenti si rinnovano automaticamente fino alla disdetta. Gestiscili o annullali quando vuoi nelle impostazioni dell’App Store.',
     unlockButton: 'Sblocca illimitato',
     manageButton: 'Gestisci abbonamento',
     restoreButton: 'Ripristina acquisti',
@@ -720,7 +735,9 @@ const settingsTranslations: Record<SupportedLanguage, SettingsTranslationSet> = 
     renewsLabel: 'Renova',
     expiresLabel: 'Expira',
     lifetimeLabel: 'Acesso vitalício',
-    autoRenewNote: 'As subscrições renovam automaticamente até cancelar. Faça a gestão ou cancele quando quiser nas definições da App Store.',
+    autoRenewNote: isAndroidStore
+      ? 'As subscrições renovam automaticamente até cancelar. Faça a gestão ou cancele quando quiser nas definições do Google Play.'
+      : 'As subscrições renovam automaticamente até cancelar. Faça a gestão ou cancele quando quiser nas definições da App Store.',
     unlockButton: 'Desbloquear ilimitado',
     manageButton: 'Gerir subscrição',
     restoreButton: 'Restaurar compras',
