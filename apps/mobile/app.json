@@ -3,7 +3,13 @@
     "name": "VAT Check EU",
     "slug": "vat-check-eu",
     "owner": "wa1id",
-    "version": "1.0.0",
+    "version": "1.1.0",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/bb678d72-59df-4163-a8db-5c3a57dce30f"
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "vatcheckeu",

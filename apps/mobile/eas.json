@@ -7,6 +7,7 @@
       "autoIncrement": true,
       "developmentClient": true,
       "distribution": "internal",
+      "environment": "development",
       "android": {
         "buildType": "apk"
       }
@@ -15,12 +16,21 @@
       "autoIncrement": true,
       "developmentClient": true,
       "distribution": "internal",
+      "environment": "development",
       "ios": {
         "simulator": true
       }
     },
+    "preview": {
+      "autoIncrement": true,
+      "distribution": "internal",
+      "channel": "preview",
+      "environment": "preview"
+    },
     "production": {
       "autoIncrement": true,
+      "channel": "production",
+      "environment": "production",
       "ios": {
         "resourceClass": "m-medium"
       }
