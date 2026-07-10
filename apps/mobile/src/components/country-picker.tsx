@@ -15,7 +15,6 @@ import { useTheme } from '@/hooks/use-theme';
 type CountryPickerProps = {
   closeLabel: string;
   onSelect: (countryCode: string) => void;
-  searchPlaceholder?: string;
   selectedCountryCode: string;
   title: string;
 };
@@ -23,7 +22,6 @@ type CountryPickerProps = {
 export function CountryPicker({
   closeLabel,
   onSelect,
-  searchPlaceholder = 'Search',
   selectedCountryCode,
   title,
 }: CountryPickerProps) {
@@ -83,8 +81,6 @@ export function CountryPicker({
                 autoCapitalize="none"
                 autoCorrect={false}
                 onChangeText={setQuery}
-                placeholder={searchPlaceholder}
-                placeholderTextColor={theme.textTertiary}
                 style={[styles.searchInput, { color: theme.text }]}
                 value={query}
               />
