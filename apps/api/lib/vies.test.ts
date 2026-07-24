@@ -25,6 +25,26 @@ describe('lookupVat', () => {
     });
   });
 
+  it('strips dots, spaces, and hyphens before querying VIES', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(validSoapResponse, { status: 200 }));
+
+    await lookupVat({ vatNumber: 'be 0123.456-749' }, fetchMock);
+
+    const requestBody = String(fetchMock.mock.calls[0]?.[1]?.body);
+    expect(requestBody).toContain('<tns:countryCode>BE</tns:countryCode>');
+    expect(requestBody).toContain('<tns:vatNumber>0123456749</tns:vatNumber>');
+  });
+
+  it('maps the GR prefix to the VIES country code EL', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(validSoapResponse, { status: 200 }));
+
+    await lookupVat({ vatNumber: 'GR123456789' }, fetchMock);
+
+    const requestBody = String(fetchMock.mock.calls[0]?.[1]?.body);
+    expect(requestBody).toContain('<tns:countryCode>EL</tns:countryCode>');
+    expect(requestBody).toContain('<tns:vatNumber>123456789</tns:vatNumber>');
+  });
+
   it('maps placeholder name and address values to null', async () => {
     const fetchMock = vi.fn(async () => new Response(invalidVatSoapResponse, { status: 200 }));
 
