@@ -13,7 +13,7 @@ import {
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { getCountryName, isEuCountryCode } from '@vat-check/shared';
+import { formatVatNumber, getCountryName, getVatExampleBody, isEuCountryCode } from '@vat-check/shared';
 
 import { CountryPicker } from '@/components/country-picker';
 import { HistoryRow } from '@/components/history-card';
@@ -41,12 +41,14 @@ function sanitizeLookupInput(value: string) {
 }
 
 function compactLookupInput(value: string) {
-  return sanitizeLookupInput(value).replace(/[\s-]/g, '');
+  return sanitizeLookupInput(value).replace(/[\s.\-]/g, '');
 }
 
 function detectCountryPrefix(value: string) {
   const compactValue = compactLookupInput(value);
-  const prefix = compactValue.slice(0, 2);
+  const rawPrefix = compactValue.slice(0, 2);
+  // Greece registers as EL in VIES, but people naturally type the ISO code GR.
+  const prefix = rawPrefix === 'GR' ? 'EL' : rawPrefix;
 
   return compactValue.length > 2 && isEuCountryCode(prefix) ? prefix : null;
 }
@@ -103,7 +105,7 @@ export default function LookupScreen() {
     try {
       const lookupResult = await lookupVat({
         countryCode: effectiveCountryCode,
-        vatNumber: lookupValue,
+        vatNumber: compactLookupInput(lookupValue),
       });
 
       setResult(lookupResult);
@@ -240,7 +242,7 @@ export default function LookupScreen() {
                     onChangeText={handleVatChange}
                     onFocus={() => setFocused(true)}
                     onSubmitEditing={() => void (locked ? handlePurchase() : runLookup())}
-                    placeholder={t.vatPlaceholder}
+                    placeholder={getVatExampleBody(countryCode)}
                     placeholderTextColor={theme.textTertiary}
                     returnKeyType="search"
                     style={[styles.plateInput, { color: theme.text }]}
@@ -248,7 +250,8 @@ export default function LookupScreen() {
                   />
                 </View>
                 <ThemedText type="small" themeColor="textTertiary" style={styles.hint}>
-                  {getCountryName(countryCode)} · {t.vatHint}
+                  {getCountryName(countryCode)} ·{' '}
+                  {t.vatHint.replace('{example}', formatVatNumber(countryCode, getVatExampleBody(countryCode)))}
                 </ThemedText>
               </View>
 
