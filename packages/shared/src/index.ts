@@ -79,10 +79,46 @@ export const EU_COUNTRIES: EuCountry[] = [
 ];
 
 const euCountryCodeSet = new Set(EU_COUNTRIES.map((country) => country.code));
-const VAT_NUMBER_PATTERN = /^[0-9A-Za-z+*.]{2,12}$/;
+const VAT_NUMBER_PATTERN = /^[0-9A-Za-z+*]{2,12}$/;
+
+// Body-only examples (no country prefix) matching each member state's published VAT format.
+const VAT_EXAMPLE_BODIES: Record<string, string> = {
+  AT: 'U12345678',
+  BE: '0123456749',
+  BG: '123456789',
+  CY: '12345678L',
+  CZ: '12345678',
+  DE: '123456789',
+  DK: '12345678',
+  EE: '123456789',
+  EL: '123456789',
+  ES: 'B12345674',
+  FI: '12345678',
+  FR: '12345678901',
+  HR: '12345678901',
+  HU: '12345678',
+  IE: '6388047V',
+  IT: '12345678901',
+  LT: '123456789',
+  LU: '12345678',
+  LV: '12345678901',
+  MT: '12345678',
+  NL: '123456789B01',
+  PL: '1234567890',
+  PT: '123456789',
+  RO: '1234567890',
+  SE: '123456789012',
+  SI: '12345678',
+  SK: '1234567890',
+  XI: '123456789'
+};
 
 export function isEuCountryCode(value: string) {
   return euCountryCodeSet.has(value.toUpperCase());
+}
+
+export function getVatExampleBody(countryCode: string) {
+  return VAT_EXAMPLE_BODIES[countryCode.toUpperCase()] ?? '123456789';
 }
 
 export function getCountryName(countryCode: string) {
@@ -108,7 +144,7 @@ export function splitAddressLines(address: string | null) {
 
 export function normalizeVatLookupInput(input: VatLookupRequest) {
   const rawVatNumber =
-    typeof input.vatNumber === 'string' ? input.vatNumber.trim().toUpperCase().replace(/\s+/g, '') : '';
+    typeof input.vatNumber === 'string' ? input.vatNumber.trim().toUpperCase().replace(/[\s.\-]/g, '') : '';
   let countryCode = typeof input.countryCode === 'string' ? input.countryCode.trim().toUpperCase() : '';
   let vatNumber = rawVatNumber;
 
@@ -117,11 +153,17 @@ export function normalizeVatLookupInput(input: VatLookupRequest) {
     vatNumber = rawVatNumber.slice(2);
   }
 
-  if (countryCode && vatNumber.startsWith(countryCode)) {
-    vatNumber = vatNumber.slice(2);
+  // Greece registers as EL in VIES, but people naturally type the ISO code GR.
+  if (countryCode === 'GR') {
+    countryCode = 'EL';
   }
 
-  vatNumber = vatNumber.replace(/[\s-]/g, '');
+  if (
+    countryCode &&
+    (vatNumber.startsWith(countryCode) || (countryCode === 'EL' && vatNumber.startsWith('GR')))
+  ) {
+    vatNumber = vatNumber.slice(2);
+  }
 
   if (!/^[A-Z]{2}$/.test(countryCode) || !isEuCountryCode(countryCode)) {
     return null;

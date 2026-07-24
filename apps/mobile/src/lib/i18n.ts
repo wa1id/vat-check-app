@@ -88,7 +88,6 @@ type TranslationSet = {
   validLabel: string;
   vatHint: string;
   vatLabel: string;
-  vatPlaceholder: string;
   errors: Record<VatLookupApiErrorCode, string>;
 };
 
@@ -100,8 +99,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     countryLabel: 'Country',
     countryPickerTitle: 'Choose country',
     vatLabel: 'VAT number',
-    vatPlaceholder: '6388047V',
-    vatHint: 'Paste the full VAT number or enter only the body. Example: IE6388047V',
+    vatHint: 'Paste the full VAT number or enter only the body. Example: {example}',
     lookupButton: 'Check VAT',
     lookupButtonLoading: 'Checking...',
     resultTitle: 'Latest result',
@@ -144,8 +142,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     countryLabel: 'Land',
     countryPickerTitle: 'Kies een land',
     vatLabel: 'Btw-nummer',
-    vatPlaceholder: '6388047V',
-    vatHint: 'Plak het volledige btw-nummer of voer alleen het nummerdeel in. Voorbeeld: IE6388047V',
+    vatHint: 'Plak het volledige btw-nummer of voer alleen het nummerdeel in. Voorbeeld: {example}',
     lookupButton: 'Controleer btw',
     lookupButtonLoading: 'Bezig met controleren...',
     resultTitle: 'Laatste resultaat',
@@ -188,8 +185,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     countryLabel: 'Land',
     countryPickerTitle: 'Land auswählen',
     vatLabel: 'USt-IdNr.',
-    vatPlaceholder: '6388047V',
-    vatHint: 'Fügen Sie die komplette USt-IdNr. ein oder nur den Nummernteil. Beispiel: IE6388047V',
+    vatHint: 'Fügen Sie die komplette USt-IdNr. ein oder nur den Nummernteil. Beispiel: {example}',
     lookupButton: 'USt-IdNr. prüfen',
     lookupButtonLoading: 'Wird geprüft...',
     resultTitle: 'Letztes Ergebnis',
@@ -232,8 +228,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     countryLabel: 'Pays',
     countryPickerTitle: 'Choisir un pays',
     vatLabel: 'Numéro de TVA',
-    vatPlaceholder: '6388047V',
-    vatHint: 'Collez le numéro complet ou saisissez seulement la partie numérique. Exemple : IE6388047V',
+    vatHint: 'Collez le numéro complet ou saisissez seulement la partie numérique. Exemple : {example}',
     lookupButton: 'Vérifier la TVA',
     lookupButtonLoading: 'Vérification...',
     resultTitle: 'Dernier résultat',
@@ -276,8 +271,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     countryLabel: 'País',
     countryPickerTitle: 'Elegir país',
     vatLabel: 'Número de IVA',
-    vatPlaceholder: '6388047V',
-    vatHint: 'Pega el número completo o introduce solo la parte numérica. Ejemplo: IE6388047V',
+    vatHint: 'Pega el número completo o introduce solo la parte numérica. Ejemplo: {example}',
     lookupButton: 'Comprobar IVA',
     lookupButtonLoading: 'Comprobando...',
     resultTitle: 'Último resultado',
@@ -320,8 +314,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     countryLabel: 'Paese',
     countryPickerTitle: 'Scegli un paese',
     vatLabel: 'Partita IVA',
-    vatPlaceholder: '6388047V',
-    vatHint: 'Incolla il numero completo oppure inserisci solo la parte numerica. Esempio: IE6388047V',
+    vatHint: 'Incolla il numero completo oppure inserisci solo la parte numerica. Esempio: {example}',
     lookupButton: 'Controlla IVA',
     lookupButtonLoading: 'Controllo in corso...',
     resultTitle: 'Ultimo risultato',
@@ -364,8 +357,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     countryLabel: 'País',
     countryPickerTitle: 'Escolher país',
     vatLabel: 'Número de IVA',
-    vatPlaceholder: '6388047V',
-    vatHint: 'Cole o número completo ou introduza apenas a parte numérica. Exemplo: IE6388047V',
+    vatHint: 'Cole o número completo ou introduza apenas a parte numérica. Exemplo: {example}',
     lookupButton: 'Validar IVA',
     lookupButtonLoading: 'A validar...',
     resultTitle: 'Último resultado',
