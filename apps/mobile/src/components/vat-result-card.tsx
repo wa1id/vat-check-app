@@ -1,3 +1,5 @@
+import * as Clipboard from 'expo-clipboard';
+import { useEffect, useState } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
@@ -10,9 +12,15 @@ import { ThemedView } from '@/components/themed-view';
 import { cardShadow, Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+const COPIED_FEEDBACK_MS = 1600;
+
+type CopyableField = 'address' | 'company' | 'vatNumber';
+
 type VatResultCardProps = {
   addressLabel: string;
   companyLabel: string;
+  copiedLabel: string;
+  copyAccessibilityLabel: string;
   emptyValueLabel: string;
   invalidLabel: string;
   requestDateLabel: string;
@@ -26,6 +34,8 @@ type VatResultCardProps = {
 export function VatResultCard({
   addressLabel,
   companyLabel,
+  copiedLabel,
+  copyAccessibilityLabel,
   emptyValueLabel,
   invalidLabel,
   requestDateLabel,
@@ -36,9 +46,25 @@ export function VatResultCard({
   formatDate,
 }: VatResultCardProps) {
   const theme = useTheme();
+  const [copiedField, setCopiedField] = useState<CopyableField | null>(null);
   const accentColor = result.valid ? theme.success : theme.danger;
   const statusLabel = result.valid ? validLabel : invalidLabel;
   const addressLines = splitAddressLines(result.address);
+
+  useEffect(() => {
+    if (!copiedField) {
+      return;
+    }
+
+    const timeout = setTimeout(() => setCopiedField(null), COPIED_FEEDBACK_MS);
+
+    return () => clearTimeout(timeout);
+  }, [copiedField]);
+
+  async function copyField(field: CopyableField, value: string) {
+    await Clipboard.setStringAsync(value);
+    setCopiedField(field);
+  }
 
   async function handleShare() {
     const lines = [
@@ -58,18 +84,30 @@ export function VatResultCard({
         style={[styles.card, { borderColor: theme.border }, cardShadow(theme.shadow)]}>
         <View style={[styles.topBand, { backgroundColor: theme.accent }]} />
         <View style={styles.header}>
-          <View style={styles.headerCopy}>
+          <PressableScale
+            accessibilityLabel={copyAccessibilityLabel.replace('{label}', result.formattedVatNumber)}
+            accessibilityRole="button"
+            onPress={() => void copyField('vatNumber', result.formattedVatNumber)}
+            scaleTo={0.98}
+            style={styles.headerCopy}>
             <ThemedText type="caption" themeColor="textTertiary">
               {sourceLabel} · EU VIES
             </ThemedText>
-            <ThemedText
-              adjustsFontSizeToFit
-              minimumFontScale={0.6}
-              numberOfLines={1}
-              style={[styles.vatNumberText, { color: theme.text }]}>
-              {result.formattedVatNumber}
-            </ThemedText>
-          </View>
+            <View style={styles.vatNumberRow}>
+              <ThemedText
+                adjustsFontSizeToFit
+                minimumFontScale={0.6}
+                numberOfLines={1}
+                style={[styles.vatNumberText, { color: theme.text }]}>
+                {result.formattedVatNumber}
+              </ThemedText>
+              <Icon
+                name={copiedField === 'vatNumber' ? 'check' : 'copy'}
+                size={14}
+                themeColor={copiedField === 'vatNumber' ? 'success' : 'textTertiary'}
+              />
+            </View>
+          </PressableScale>
           <View style={[styles.stamp, { borderColor: accentColor }]}>
             <ThemedText style={[styles.stampText, { color: accentColor }]}>{statusLabel}</ThemedText>
           </View>
@@ -79,15 +117,25 @@ export function VatResultCard({
 
         <View style={styles.body}>
           <DetailRow
+            copiedLabel={copiedLabel}
+            copyAccessibilityLabel={copyAccessibilityLabel}
+            isCopied={copiedField === 'company'}
             label={companyLabel}
-            value={result.companyName ?? emptyValueLabel}
             muted={!result.companyName}
+            onCopy={result.companyName ? () => void copyField('company', result.companyName ?? '') : undefined}
+            value={result.companyName ?? emptyValueLabel}
           />
           <Divider color={theme.border} />
           <DetailRow
+            copiedLabel={copiedLabel}
+            copyAccessibilityLabel={copyAccessibilityLabel}
+            isCopied={copiedField === 'address'}
             label={addressLabel}
-            value={addressLines.length ? addressLines.join('\n') : emptyValueLabel}
             muted={!addressLines.length}
+            onCopy={
+              addressLines.length ? () => void copyField('address', addressLines.join('\n')) : undefined
+            }
+            value={addressLines.length ? addressLines.join('\n') : emptyValueLabel}
           />
           <Divider color={theme.border} />
           <View style={styles.metaRow}>
@@ -114,16 +162,64 @@ export function VatResultCard({
   );
 }
 
-function DetailRow({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
-  return (
-    <View style={styles.detailRow}>
-      <ThemedText type="caption" themeColor="textTertiary">
-        {label}
-      </ThemedText>
+type DetailRowProps = {
+  copiedLabel: string;
+  copyAccessibilityLabel: string;
+  isCopied: boolean;
+  label: string;
+  muted?: boolean;
+  /** Omitted when the member state returned nothing worth copying. */
+  onCopy?: () => void;
+  value: string;
+};
+
+function DetailRow({
+  copiedLabel,
+  copyAccessibilityLabel,
+  isCopied,
+  label,
+  muted,
+  onCopy,
+  value,
+}: DetailRowProps) {
+  const body = (
+    <>
+      <View style={styles.detailLabelRow}>
+        <ThemedText type="caption" themeColor="textTertiary">
+          {label}
+        </ThemedText>
+        {onCopy ? (
+          isCopied ? (
+            <View style={styles.copiedRow}>
+              <Icon name="check" size={12} themeColor="success" />
+              <ThemedText type="caption" themeColor="success">
+                {copiedLabel}
+              </ThemedText>
+            </View>
+          ) : (
+            <Icon name="copy" size={13} themeColor="textTertiary" />
+          )
+        ) : null}
+      </View>
       <ThemedText type="default" themeColor={muted ? 'textTertiary' : 'text'} style={styles.detailValue}>
         {value}
       </ThemedText>
-    </View>
+    </>
+  );
+
+  if (!onCopy) {
+    return <View style={styles.detailRow}>{body}</View>;
+  }
+
+  return (
+    <PressableScale
+      accessibilityLabel={copyAccessibilityLabel.replace('{label}', label)}
+      accessibilityRole="button"
+      onPress={onCopy}
+      scaleTo={0.99}
+      style={styles.detailRow}>
+      {body}
+    </PressableScale>
   );
 }
 
@@ -153,7 +249,13 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
     minWidth: 0,
   },
+  vatNumberRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
   vatNumberText: {
+    flexShrink: 1,
     fontFamily: Fonts.monoBold,
     fontSize: 19,
     lineHeight: 24,
@@ -188,6 +290,17 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
   },
   detailRow: {
+    gap: Spacing.one,
+  },
+  detailLabelRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: Spacing.two,
+    justifyContent: 'space-between',
+  },
+  copiedRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
     gap: Spacing.one,
   },
   detailValue: {

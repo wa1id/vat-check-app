@@ -63,8 +63,12 @@ type TranslationSet = {
   clearHistoryConfirmBody: string;
   clearHistoryConfirmTitle: string;
   clearHistoryLabel: string;
+  clipboardNoVatLabel: string;
+  clipboardPasteLabel: string;
   closeLabel: string;
   companyLabel: string;
+  copiedLabel: string;
+  copyAccessibilityLabel: string;
   countryLabel: string;
   countryPickerTitle: string;
   emptyValueLabel: string;
@@ -134,6 +138,10 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     rerunLabel: 'Run again',
     retryLabel: 'Try again',
     shareLabel: 'Share',
+    copiedLabel: 'Copied',
+    copyAccessibilityLabel: 'Copy {label}',
+    clipboardPasteLabel: 'Paste from clipboard',
+    clipboardNoVatLabel: 'No VAT number found on the clipboard.',
     closeLabel: 'Close',
     errors: {
       BAD_REQUEST: 'Enter a valid EU VAT number.',
@@ -183,6 +191,10 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     rerunLabel: 'Opnieuw uitvoeren',
     retryLabel: 'Opnieuw proberen',
     shareLabel: 'Delen',
+    copiedLabel: 'Gekopieerd',
+    copyAccessibilityLabel: '{label} kopiëren',
+    clipboardPasteLabel: 'Plakken vanaf klembord',
+    clipboardNoVatLabel: 'Geen btw-nummer op het klembord gevonden.',
     closeLabel: 'Sluiten',
     errors: {
       BAD_REQUEST: 'Voer een geldig EU-btw-nummer in.',
@@ -232,6 +244,10 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     rerunLabel: 'Erneut prüfen',
     retryLabel: 'Erneut versuchen',
     shareLabel: 'Teilen',
+    copiedLabel: 'Kopiert',
+    copyAccessibilityLabel: '{label} kopieren',
+    clipboardPasteLabel: 'Aus Zwischenablage einfügen',
+    clipboardNoVatLabel: 'Keine USt-IdNr. in der Zwischenablage gefunden.',
     closeLabel: 'Schließen',
     errors: {
       BAD_REQUEST: 'Geben Sie eine gültige EU-USt-IdNr. ein.',
@@ -281,6 +297,10 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     rerunLabel: 'Relancer',
     retryLabel: 'Réessayer',
     shareLabel: 'Partager',
+    copiedLabel: 'Copié',
+    copyAccessibilityLabel: 'Copier {label}',
+    clipboardPasteLabel: 'Coller depuis le presse-papiers',
+    clipboardNoVatLabel: 'Aucun numéro de TVA trouvé dans le presse-papiers.',
     closeLabel: 'Fermer',
     errors: {
       BAD_REQUEST: 'Saisissez un numéro de TVA UE valide.',
@@ -330,6 +350,10 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     rerunLabel: 'Ejecutar de nuevo',
     retryLabel: 'Reintentar',
     shareLabel: 'Compartir',
+    copiedLabel: 'Copiado',
+    copyAccessibilityLabel: 'Copiar {label}',
+    clipboardPasteLabel: 'Pegar desde el portapapeles',
+    clipboardNoVatLabel: 'No se encontró ningún número de IVA en el portapapeles.',
     closeLabel: 'Cerrar',
     errors: {
       BAD_REQUEST: 'Introduce un número de IVA de la UE válido.',
@@ -379,6 +403,10 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     rerunLabel: 'Esegui di nuovo',
     retryLabel: 'Riprova',
     shareLabel: 'Condividi',
+    copiedLabel: 'Copiato',
+    copyAccessibilityLabel: 'Copia {label}',
+    clipboardPasteLabel: 'Incolla dagli appunti',
+    clipboardNoVatLabel: 'Nessuna partita IVA trovata negli appunti.',
     closeLabel: 'Chiudi',
     errors: {
       BAD_REQUEST: 'Inserisci una partita IVA UE valida.',
@@ -428,6 +456,10 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     rerunLabel: 'Executar novamente',
     retryLabel: 'Tentar novamente',
     shareLabel: 'Partilhar',
+    copiedLabel: 'Copiado',
+    copyAccessibilityLabel: 'Copiar {label}',
+    clipboardPasteLabel: 'Colar da área de transferência',
+    clipboardNoVatLabel: 'Não foi encontrado nenhum número de IVA na área de transferência.',
     closeLabel: 'Fechar',
     errors: {
       BAD_REQUEST: 'Introduza um número de IVA da UE válido.',

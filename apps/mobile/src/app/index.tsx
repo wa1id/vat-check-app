@@ -1,7 +1,9 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useEffectEvent, useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -13,7 +15,13 @@ import {
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { formatVatNumber, getCountryName, getVatExampleBody, isEuCountryCode } from '@vat-check/shared';
+import {
+  extractVatCandidate,
+  formatVatNumber,
+  getCountryName,
+  getVatExampleBody,
+  isEuCountryCode,
+} from '@vat-check/shared';
 
 import { CountryPicker } from '@/components/country-picker';
 import { HistoryRow } from '@/components/history-card';
@@ -84,6 +92,8 @@ export default function LookupScreen() {
   const [focused, setFocused] = useState(false);
   const [lastAttempt, setLastAttempt] = useState<{ countryCode: string; lookupValue: string } | null>(null);
   const [canRetry, setCanRetry] = useState(false);
+  const [clipboardAvailable, setClipboardAvailable] = useState(false);
+  const [clipboardHandled, setClipboardHandled] = useState(false);
 
   const lookupStatusLabel = hasActiveSubscription
     ? billing.unlimitedAccessLabel
@@ -141,6 +151,62 @@ export default function LookupScreen() {
       void runLookup(lastAttempt.countryCode, lastAttempt.lookupValue);
     }
   });
+
+  // Only the presence of clipboard text is checked here. Reading the contents
+  // is deferred to an explicit tap so iOS never shows its paste prompt (and
+  // Android never shows its paste toast) just because the screen opened.
+  const refreshClipboardState = useEffectEvent(async () => {
+    setClipboardHandled(false);
+
+    try {
+      setClipboardAvailable(await Clipboard.hasStringAsync());
+    } catch {
+      setClipboardAvailable(false);
+    }
+  });
+
+  const pasteFromClipboard = useEffectEvent(async () => {
+    setClipboardHandled(true);
+
+    let clipboardText = '';
+
+    try {
+      clipboardText = await Clipboard.getStringAsync();
+    } catch {
+      setErrorMessage(t.clipboardNoVatLabel);
+      setCanRetry(false);
+      return;
+    }
+
+    const candidate = extractVatCandidate(clipboardText);
+
+    if (!candidate) {
+      setErrorMessage(t.clipboardNoVatLabel);
+      setCanRetry(false);
+      return;
+    }
+
+    // Filled in but not submitted: a paste should never spend a metered lookup
+    // on content the user has not seen yet.
+    setCountryCode(candidate.countryCode);
+    setLookupInput(candidate.vatNumber);
+    setErrorMessage(null);
+    setCanRetry(false);
+  });
+
+  useFocusEffect(
+    useCallback(() => {
+      void refreshClipboardState();
+
+      const subscription = AppState.addEventListener('change', (nextState) => {
+        if (nextState === 'active') {
+          void refreshClipboardState();
+        }
+      });
+
+      return () => subscription.remove();
+    }, []),
+  );
 
   useEffect(() => {
     if (!isHydrated) {
@@ -215,6 +281,7 @@ export default function LookupScreen() {
         all.findIndex((candidate) => candidate.formattedVatNumber === entry.formattedVatNumber) === index,
     )
     .slice(0, 3);
+  const showPasteAction = clipboardAvailable && !clipboardHandled && !lookupInput && !busy;
 
   return (
     <ThemedView style={styles.container}>
@@ -283,6 +350,24 @@ export default function LookupScreen() {
                   {getCountryName(countryCode)} ·{' '}
                   {t.vatHint.replace('{example}', formatVatNumber(countryCode, getVatExampleBody(countryCode)))}
                 </ThemedText>
+
+                {showPasteAction ? (
+                  <Animated.View entering={FadeIn.duration(200)}>
+                    <PressableScale
+                      accessibilityRole="button"
+                      onPress={() => void pasteFromClipboard()}
+                      scaleTo={0.96}
+                      style={[
+                        styles.pasteChip,
+                        { backgroundColor: theme.accentSoft, borderColor: theme.accent },
+                      ]}>
+                      <Icon name="clipboard" size={14} themeColor="accent" />
+                      <ThemedText type="smallBold" themeColor="accent">
+                        {t.clipboardPasteLabel}
+                      </ThemedText>
+                    </PressableScale>
+                  </Animated.View>
+                ) : null}
               </View>
 
               <PressableScale
@@ -328,6 +413,8 @@ export default function LookupScreen() {
               <VatResultCard
                 addressLabel={t.addressLabel}
                 companyLabel={t.companyLabel}
+                copiedLabel={t.copiedLabel}
+                copyAccessibilityLabel={t.copyAccessibilityLabel}
                 emptyValueLabel={t.emptyValueLabel}
                 formatDate={formatDate}
                 invalidLabel={t.invalidLabel}
@@ -437,6 +524,16 @@ const styles = StyleSheet.create({
   },
   hint: {
     lineHeight: 18,
+  },
+  pasteChip: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
   },
   button: {
     alignItems: 'center',

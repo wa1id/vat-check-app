@@ -181,6 +181,45 @@ export function normalizeVatLookupInput(input: VatLookupRequest) {
   };
 }
 
+// Every EU VAT body is digit-dominant (the shortest is eight digits), so this
+// rules out prose like "DE 12 units" that is otherwise shaped like a number.
+const MIN_CANDIDATE_DIGITS = 4;
+const MAX_CANDIDATE_LENGTH = 14;
+
+/**
+ * Pulls the first plausible VAT number out of arbitrary text — a bare
+ * "NL123456789B01", a labelled "VAT: NL 1234.56789.B01", or a whole invoice
+ * line. Used to offer a one-tap paste from the clipboard.
+ *
+ * Scans each two-letter word start independently (a failed candidate must not
+ * swallow the rest of the string) and joins whole tokens only, so a trailing
+ * word can never be absorbed into the number.
+ */
+export function extractVatCandidate(value: string) {
+  const upperValue = value.toUpperCase();
+
+  for (const start of upperValue.matchAll(/\b[A-Z]{2}/g)) {
+    const run = upperValue.slice(start.index).match(/^[0-9A-Z+*\s.\-]+/)?.[0] ?? '';
+    const tokens = run.split(/[\s.\-]+/).filter(Boolean);
+
+    for (let count = tokens.length; count > 0; count -= 1) {
+      const candidate = tokens.slice(0, count).join('');
+
+      if (candidate.length > MAX_CANDIDATE_LENGTH) {
+        continue;
+      }
+
+      const normalized = normalizeVatLookupInput({ vatNumber: candidate });
+
+      if (normalized && (normalized.vatNumber.match(/\d/g) ?? []).length >= MIN_CANDIDATE_DIGITS) {
+        return normalized;
+      }
+    }
+  }
+
+  return null;
+}
+
 export function createHistoryEntry(result: VatLookupResult): VatHistoryEntry {
   return {
     ...result,
