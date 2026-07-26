@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useEffectEvent,
+  useRef,
   useState,
   type PropsWithChildren,
 } from 'react';
@@ -129,6 +130,7 @@ export function BillingProvider({ children }: PropsWithChildren) {
   const [isRestorePending, setIsRestorePending] = useState(false);
   const [isUsageHydrated, setIsUsageHydrated] = useState(false);
   const [subscriptionReady, setSubscriptionReady] = useState(false);
+  const isPaywallPresenting = useRef(false);
 
   const persistFreeLookupCount = useEffectEvent(async (nextCount: number) => {
     await AsyncStorage.setItem(FREE_LOOKUP_STORAGE_KEY, JSON.stringify(nextCount));
@@ -311,14 +313,31 @@ export function BillingProvider({ children }: PropsWithChildren) {
   });
 
   const presentPaywall = useEffectEvent(async () => {
-    if (!isConfigured) {
-      const initialized = await initializeBillingOnDemand();
-
-      if (!initialized) {
-        return false;
-      }
+    // Synchronous latch rather than the isPurchasePending state: callers can
+    // fire twice within a single tick, before React commits the flag, and a
+    // second RevenueCat modal would then stack on top of the first.
+    if (isPaywallPresenting.current) {
+      return false;
     }
 
+    isPaywallPresenting.current = true;
+
+    try {
+      if (!isConfigured) {
+        const initialized = await initializeBillingOnDemand();
+
+        if (!initialized) {
+          return false;
+        }
+      }
+
+      return await presentPaywallInternal();
+    } finally {
+      isPaywallPresenting.current = false;
+    }
+  });
+
+  const presentPaywallInternal = useEffectEvent(async () => {
     setIsPurchasePending(true);
     setBillingError(null);
 
