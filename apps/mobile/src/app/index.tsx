@@ -26,7 +26,7 @@ import { VatResultCard } from '@/components/vat-result-card';
 import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useBilling } from '@/context/billing-context';
 import { useHistory } from '@/context/history-context';
-import { VatApiError, lookupVat } from '@/lib/api';
+import { VatApiError, isRetryableErrorCode, lookupVat } from '@/lib/api';
 import { getCountryCodeForRegion, useI18n } from '@/lib/i18n';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -82,6 +82,8 @@ export default function LookupScreen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [result, setResult] = useState<Awaited<ReturnType<typeof lookupVat>> | null>(null);
   const [focused, setFocused] = useState(false);
+  const [lastAttempt, setLastAttempt] = useState<{ countryCode: string; lookupValue: string } | null>(null);
+  const [canRetry, setCanRetry] = useState(false);
 
   const lookupStatusLabel = hasActiveSubscription
     ? billing.unlimitedAccessLabel
@@ -89,18 +91,26 @@ export default function LookupScreen() {
   const busy = loading || isPurchasePending || isRestorePending;
 
   const runLookup = useEffectEvent(async (nextCountryCode?: string, nextLookupInput?: string) => {
-    if (!canLookup) {
-      setResult(null);
-      setErrorMessage(billing.freeLimitReachedBody);
-      return;
-    }
-
     const lookupValue = nextLookupInput ?? lookupInput;
     const effectiveCountryCode = detectCountryPrefix(lookupValue) ?? nextCountryCode ?? countryCode;
+
+    // Out of free lookups: every entry point — button, keyboard submit, or a
+    // rerun from history — goes to the paywall rather than a dead-end error.
+    if (!canLookup) {
+      setResult(null);
+      setErrorMessage(null);
+      setCanRetry(false);
+
+      if (!(await presentPaywall())) {
+        return;
+      }
+    }
 
     Keyboard.dismiss();
     setLoading(true);
     setErrorMessage(null);
+    setCanRetry(false);
+    setLastAttempt({ countryCode: effectiveCountryCode, lookupValue });
 
     try {
       const lookupResult = await lookupVat({
@@ -117,13 +127,18 @@ export default function LookupScreen() {
     } catch (error) {
       setResult(null);
 
-      if (error instanceof VatApiError) {
-        setErrorMessage(translateError(error.code));
-      } else {
-        setErrorMessage(translateError('UPSTREAM_ERROR'));
-      }
+      const errorCode = error instanceof VatApiError ? error.code : 'UPSTREAM_ERROR';
+
+      setErrorMessage(translateError(errorCode));
+      setCanRetry(isRetryableErrorCode(errorCode));
     } finally {
       setLoading(false);
+    }
+  });
+
+  const retryLookup = useEffectEvent(() => {
+    if (lastAttempt) {
+      void runLookup(lastAttempt.countryCode, lastAttempt.lookupValue);
     }
   });
 
@@ -145,8 +160,16 @@ export default function LookupScreen() {
   }, [isHydrated, params.countryCode, params.lookupToken, params.vatNumber, runLookup]);
 
   const handlePurchase = useEffectEvent(async () => {
-    if (await presentPaywall()) {
-      setErrorMessage(null);
+    if (!(await presentPaywall())) {
+      return;
+    }
+
+    setErrorMessage(null);
+
+    // The number they were blocked on is still in the field — finish the job
+    // they were trying to do instead of making them tap again.
+    if (lookupInput.trim()) {
+      void runLookup();
     }
   });
 
@@ -184,7 +207,14 @@ export default function LookupScreen() {
       : locked
         ? billing.lookupLockedLabel
         : t.lookupButton;
-  const recentEntries = entries.slice(0, 3);
+  // History keeps every check, so collapse repeats of the same number here —
+  // the home shortcut list is for jumping back to a business, not an audit log.
+  const recentEntries = entries
+    .filter(
+      (entry, index, all) =>
+        all.findIndex((candidate) => candidate.formattedVatNumber === entry.formattedVatNumber) === index,
+    )
+    .slice(0, 3);
 
   return (
     <ThemedView style={styles.container}>
@@ -274,7 +304,22 @@ export default function LookupScreen() {
               <Animated.View entering={FadeIn.duration(220)}>
                 <View style={[styles.alert, { borderLeftColor: theme.danger }]}>
                   <Icon name="alert-triangle" size={16} themeColor="danger" />
-                  <ThemedText style={[styles.alertText, { color: theme.danger }]}>{errorMessage}</ThemedText>
+                  <View style={styles.alertCopy}>
+                    <ThemedText style={[styles.alertText, { color: theme.danger }]}>{errorMessage}</ThemedText>
+                    {canRetry && lastAttempt ? (
+                      <PressableScale
+                        accessibilityRole="button"
+                        disabled={busy}
+                        onPress={() => void retryLookup()}
+                        scaleTo={0.96}
+                        style={styles.retryButton}>
+                        <Icon name="refresh-cw" size={13} themeColor="accent" />
+                        <ThemedText type="smallBold" themeColor="accent">
+                          {t.retryLabel}
+                        </ThemedText>
+                      </PressableScale>
+                    ) : null}
+                  </View>
                 </View>
               </Animated.View>
             ) : null}
@@ -288,6 +333,7 @@ export default function LookupScreen() {
                 invalidLabel={t.invalidLabel}
                 requestDateLabel={t.requestDateLabel}
                 result={result}
+                shareLabel={t.shareLabel}
                 sourceLabel={t.sourceLabel}
                 validLabel={t.validLabel}
               />
@@ -407,17 +453,27 @@ const styles = StyleSheet.create({
   },
   // Error as a ledger annotation: a rule in the margin, not a card.
   alert: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     borderLeftWidth: 2,
     flexDirection: 'row',
     gap: Spacing.two,
     paddingLeft: Spacing.two + Spacing.half,
   },
-  alertText: {
+  alertCopy: {
     flex: 1,
+    gap: Spacing.one,
+  },
+  alertText: {
     fontSize: 14,
     fontWeight: '600',
     lineHeight: 20,
+  },
+  retryButton: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    gap: Spacing.two,
+    paddingVertical: Spacing.one,
   },
   recentsSection: {
     gap: Spacing.one,
