@@ -17,6 +17,7 @@ type VatResultCardProps = {
   invalidLabel: string;
   requestDateLabel: string;
   result: VatLookupResult;
+  shareLabel: string;
   sourceLabel: string;
   validLabel: string;
   formatDate: (value: string) => string;
@@ -29,6 +30,7 @@ export function VatResultCard({
   invalidLabel,
   requestDateLabel,
   result,
+  shareLabel,
   sourceLabel,
   validLabel,
   formatDate,
@@ -98,7 +100,7 @@ export function VatResultCard({
               </ThemedText>
             </View>
             <PressableScale
-              accessibilityLabel="Share"
+              accessibilityLabel={shareLabel}
               accessibilityRole="button"
               onPress={handleShare}
               scaleTo={0.9}

@@ -12,7 +12,9 @@ import {
 import { createHistoryEntry, type VatHistoryEntry, type VatLookupResult } from '@vat-check/shared';
 
 const STORAGE_KEY = 'vat-check-eu.history.v1';
-const MAX_ENTRIES = 20;
+// Every check is kept as its own record, so the cap has to hold a verification
+// trail rather than just a list of distinct numbers.
+const MAX_ENTRIES = 200;
 
 type HistoryContextValue = {
   addEntry: (result: VatLookupResult) => void;
@@ -64,10 +66,9 @@ export function HistoryProvider({ children }: PropsWithChildren) {
     startTransition(() => {
       setEntries((currentEntries) => {
         const nextEntry = createHistoryEntry(result);
-        const nextEntries = [
-          nextEntry,
-          ...currentEntries.filter((entry) => entry.formattedVatNumber !== nextEntry.formattedVatNumber),
-        ].slice(0, MAX_ENTRIES);
+        // Re-checking a number appends a new record instead of replacing the
+        // previous one: each check is evidence of what VIES said at that time.
+        const nextEntries = [nextEntry, ...currentEntries].slice(0, MAX_ENTRIES);
 
         void persistEntries(nextEntries);
         return nextEntries;
