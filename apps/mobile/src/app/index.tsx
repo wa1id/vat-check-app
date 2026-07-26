@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
@@ -84,6 +84,7 @@ export default function LookupScreen() {
   const [focused, setFocused] = useState(false);
   const [lastAttempt, setLastAttempt] = useState<{ countryCode: string; lookupValue: string } | null>(null);
   const [canRetry, setCanRetry] = useState(false);
+  const handledLookupToken = useRef<string | null>(null);
 
   const lookupStatusLabel = hasActiveSubscription
     ? billing.unlimitedAccessLabel
@@ -154,10 +155,18 @@ export default function LookupScreen() {
     setCountryCode(params.countryCode);
     setLookupInput(createPrefilledInput(params.countryCode, params.vatNumber));
 
-    if (typeof params.lookupToken === 'string') {
-      void runLookup(params.countryCode, createPrefilledInput(params.countryCode, params.vatNumber));
+    // History pushes a fresh token per tap. Firing once per token keeps the
+    // auto-run idempotent however many times this effect is re-run, so a
+    // lookup that opens the paywall cannot stack a second one behind it.
+    if (typeof params.lookupToken !== 'string' || handledLookupToken.current === params.lookupToken) {
+      return;
     }
-  }, [isHydrated, params.countryCode, params.lookupToken, params.vatNumber, runLookup]);
+
+    handledLookupToken.current = params.lookupToken;
+    void runLookup(params.countryCode, createPrefilledInput(params.countryCode, params.vatNumber));
+    // runLookup is an effect event: it is deliberately not a dependency, since
+    // useEffectEvent returns a new function identity on every render.
+  }, [isHydrated, params.countryCode, params.lookupToken, params.vatNumber]);
 
   const handlePurchase = useEffectEvent(async () => {
     if (!(await presentPaywall())) {
