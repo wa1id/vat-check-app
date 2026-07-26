@@ -118,6 +118,60 @@ You can also send separate values:
 }
 ```
 
+## Releasing Mobile: OTA vs New Build
+
+`app.json` sets `runtimeVersion.policy` to `fingerprint`. The fingerprint hashes
+the native surface — autolinked modules, config plugins, app config, native
+directories. An over-the-air update is only delivered to installs whose runtime
+version matches, so the rule is:
+
+- **JS/asset-only change → ship over the air.** Fingerprint is unchanged, so
+  existing installs pick it up.
+- **Any change to the native surface → new build and store submission.** Adding
+  or removing a dependency with native code, editing a config plugin, or
+  changing native config all move the fingerprint. An OTA update built on the
+  new fingerprint is simply never served to the old binary.
+
+The EAS workflows in `apps/mobile/.eas/workflows/` already apply this rule
+automatically — push to `develop` runs `preview.yml`, push to `main` runs
+`deploy.yml`. Both compute the fingerprint, then look for an existing build
+carrying that hash:
+
+- **A matching build exists** → publishes an over-the-air update to that branch.
+- **No matching build exists** → builds, and `deploy.yml` submits to TestFlight.
+
+So the split is decided by what a commit touches, not by which command is run.
+Order the merges so the OTA-able work lands first, and it reaches existing
+installs immediately; the native change then triggers a build on its own.
+
+Note both workflows are currently **iOS-only** — no Android job publishes updates
+or builds. Android releases have to be handled separately.
+
+To check locally before merging, compare against the fingerprint of the commit
+the installed build came from:
+
+```bash
+cd apps/mobile
+npx expo-updates fingerprint:generate --platform android
+npx expo-updates fingerprint:generate --platform ios
+```
+
+Same hash as the live build → it ships over the air. Different hash → it needs a
+new build.
+
+Manual equivalents, when not going through the workflows:
+
+```bash
+cd apps/mobile
+npx eas update --channel production --message "what changed"   # OTA
+npx eas build --platform all --profile production              # native
+npx eas submit --platform ios
+```
+
+Bump `expo.version` in `app.json` for a store release. Build numbers come from
+EAS (`appVersionSource: remote` with `autoIncrement`), so they need no manual
+edit.
+
 ## Deployment
 
 ### API
