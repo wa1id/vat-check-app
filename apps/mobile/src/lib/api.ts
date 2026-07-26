@@ -29,13 +29,41 @@ export class VatApiError extends Error {
   }
 }
 
+// VIES member states go down and throttle constantly, so a single quiet retry
+// turns most transient blips into a normal-looking lookup.
+const AUTO_RETRY_CODES = new Set<VatLookupApiErrorCode>([
+  'GLOBAL_MAX_CONCURRENT_REQ',
+  'MS_MAX_CONCURRENT_REQ',
+  'MS_UNAVAILABLE',
+  'SERVICE_UNAVAILABLE',
+]);
+
+// TIMEOUT already burned the upstream 10s budget, so it is offered as a manual
+// retry instead of silently doubling the wait.
+const MANUAL_RETRY_CODES = new Set<VatLookupApiErrorCode>([
+  ...AUTO_RETRY_CODES,
+  'TIMEOUT',
+  'UPSTREAM_ERROR',
+]);
+
+const AUTO_RETRY_DELAY_MS = 1000;
+
+/** Whether the lookup is worth offering a "try again" affordance for. */
+export function isRetryableErrorCode(code: VatLookupApiErrorCode) {
+  return MANUAL_RETRY_CODES.has(code);
+}
+
+function delay(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export function getApiBaseUrl() {
   const configuredUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
 
   return configuredUrl ? trimTrailingSlash(configuredUrl) : inferLocalApiBaseUrl();
 }
 
-export async function lookupVat(request: VatLookupRequest) {
+async function requestLookup(request: VatLookupRequest) {
   const response = await fetch(`${getApiBaseUrl()}/api/vat/lookup`, {
     method: 'POST',
     headers: {
@@ -57,4 +85,18 @@ export async function lookupVat(request: VatLookupRequest) {
   }
 
   return payload.data;
+}
+
+export async function lookupVat(request: VatLookupRequest) {
+  try {
+    return await requestLookup(request);
+  } catch (error) {
+    if (!(error instanceof VatApiError) || !AUTO_RETRY_CODES.has(error.code)) {
+      throw error;
+    }
+
+    await delay(AUTO_RETRY_DELAY_MS);
+
+    return requestLookup(request);
+  }
 }

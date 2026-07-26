@@ -59,6 +59,9 @@ type SettingsTranslationSet = {
 type TranslationSet = {
   addressLabel: string;
   appName: string;
+  cancelLabel: string;
+  clearHistoryConfirmBody: string;
+  clearHistoryConfirmTitle: string;
   clearHistoryLabel: string;
   closeLabel: string;
   companyLabel: string;
@@ -84,6 +87,8 @@ type TranslationSet = {
   requestDateLabel: string;
   rerunLabel: string;
   resultTitle: string;
+  retryLabel: string;
+  shareLabel: string;
   sourceLabel: string;
   validLabel: string;
   vatHint: string;
@@ -121,8 +126,14 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     historyNoResultsLabel: 'No matching lookups found.',
     historyNoResultsHint: 'Try a different VAT number, company name, or country.',
     clearHistoryLabel: 'Clear history',
+    clearHistoryConfirmTitle: 'Clear history?',
+    clearHistoryConfirmBody:
+      'This deletes all {count} saved lookups on this device. This cannot be undone.',
+    cancelLabel: 'Cancel',
     lastCheckedLabel: 'Checked',
     rerunLabel: 'Run again',
+    retryLabel: 'Try again',
+    shareLabel: 'Share',
     closeLabel: 'Close',
     errors: {
       BAD_REQUEST: 'Enter a valid EU VAT number.',
@@ -164,8 +175,14 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     historyNoResultsLabel: 'Geen overeenkomende controles gevonden.',
     historyNoResultsHint: 'Probeer een ander btw-nummer, bedrijfsnaam of land.',
     clearHistoryLabel: 'Geschiedenis wissen',
+    clearHistoryConfirmTitle: 'Geschiedenis wissen?',
+    clearHistoryConfirmBody:
+      'Hiermee verwijder je alle {count} opgeslagen controles op dit apparaat. Dit kan niet ongedaan worden gemaakt.',
+    cancelLabel: 'Annuleren',
     lastCheckedLabel: 'Gecontroleerd',
     rerunLabel: 'Opnieuw uitvoeren',
+    retryLabel: 'Opnieuw proberen',
+    shareLabel: 'Delen',
     closeLabel: 'Sluiten',
     errors: {
       BAD_REQUEST: 'Voer een geldig EU-btw-nummer in.',
@@ -207,8 +224,14 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     historyNoResultsLabel: 'Keine passenden Abfragen gefunden.',
     historyNoResultsHint: 'Versuchen Sie eine andere USt-IdNr., Firma oder ein anderes Land.',
     clearHistoryLabel: 'Verlauf löschen',
+    clearHistoryConfirmTitle: 'Verlauf löschen?',
+    clearHistoryConfirmBody:
+      'Damit werden alle {count} gespeicherten Abfragen auf diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.',
+    cancelLabel: 'Abbrechen',
     lastCheckedLabel: 'Geprüft',
     rerunLabel: 'Erneut prüfen',
+    retryLabel: 'Erneut versuchen',
+    shareLabel: 'Teilen',
     closeLabel: 'Schließen',
     errors: {
       BAD_REQUEST: 'Geben Sie eine gültige EU-USt-IdNr. ein.',
@@ -250,8 +273,14 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     historyNoResultsLabel: 'Aucune recherche correspondante trouvée.',
     historyNoResultsHint: 'Essayez un autre numéro de TVA, une autre entreprise ou un autre pays.',
     clearHistoryLabel: 'Effacer l’historique',
+    clearHistoryConfirmTitle: 'Effacer l’historique ?',
+    clearHistoryConfirmBody:
+      'Cela supprime les {count} recherches enregistrées sur cet appareil. Cette action est irréversible.',
+    cancelLabel: 'Annuler',
     lastCheckedLabel: 'Vérifié le',
     rerunLabel: 'Relancer',
+    retryLabel: 'Réessayer',
+    shareLabel: 'Partager',
     closeLabel: 'Fermer',
     errors: {
       BAD_REQUEST: 'Saisissez un numéro de TVA UE valide.',
@@ -293,8 +322,14 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     historyNoResultsLabel: 'No se encontraron consultas coincidentes.',
     historyNoResultsHint: 'Prueba con otro IVA, empresa o país.',
     clearHistoryLabel: 'Borrar historial',
+    clearHistoryConfirmTitle: '¿Borrar el historial?',
+    clearHistoryConfirmBody:
+      'Esto elimina las {count} consultas guardadas en este dispositivo. No se puede deshacer.',
+    cancelLabel: 'Cancelar',
     lastCheckedLabel: 'Consultado',
     rerunLabel: 'Ejecutar de nuevo',
+    retryLabel: 'Reintentar',
+    shareLabel: 'Compartir',
     closeLabel: 'Cerrar',
     errors: {
       BAD_REQUEST: 'Introduce un número de IVA de la UE válido.',
@@ -336,8 +371,14 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     historyNoResultsLabel: 'Nessuna ricerca corrispondente trovata.',
     historyNoResultsHint: 'Prova con un’altra partita IVA, azienda o paese.',
     clearHistoryLabel: 'Cancella cronologia',
+    clearHistoryConfirmTitle: 'Cancellare la cronologia?',
+    clearHistoryConfirmBody:
+      'Verranno eliminate tutte le {count} ricerche salvate su questo dispositivo. L’operazione non è reversibile.',
+    cancelLabel: 'Annulla',
     lastCheckedLabel: 'Controllata',
     rerunLabel: 'Esegui di nuovo',
+    retryLabel: 'Riprova',
+    shareLabel: 'Condividi',
     closeLabel: 'Chiudi',
     errors: {
       BAD_REQUEST: 'Inserisci una partita IVA UE valida.',
@@ -379,8 +420,14 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     historyNoResultsLabel: 'Não foram encontradas consultas correspondentes.',
     historyNoResultsHint: 'Experimente outro IVA, empresa ou país.',
     clearHistoryLabel: 'Limpar histórico',
+    clearHistoryConfirmTitle: 'Limpar o histórico?',
+    clearHistoryConfirmBody:
+      'Isto elimina as {count} consultas guardadas neste dispositivo. Não é possível anular.',
+    cancelLabel: 'Cancelar',
     lastCheckedLabel: 'Consultado',
     rerunLabel: 'Executar novamente',
+    retryLabel: 'Tentar novamente',
+    shareLabel: 'Partilhar',
     closeLabel: 'Fechar',
     errors: {
       BAD_REQUEST: 'Introduza um número de IVA da UE válido.',

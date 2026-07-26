@@ -10,6 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useHistory } from '@/context/history-context';
+import { confirmDestructiveAction } from '@/lib/confirm';
 import { useI18n } from '@/lib/i18n';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -39,6 +40,19 @@ export default function HistoryScreen() {
       : t.historyEmptyLabel;
   const emptyHint = isFilteredEmpty ? t.historyNoResultsHint : t.historyEmptyHint;
 
+  async function handleClearHistory() {
+    const confirmed = await confirmDestructiveAction({
+      cancelLabel: t.cancelLabel,
+      confirmLabel: t.clearHistoryLabel,
+      message: t.clearHistoryConfirmBody.replace('{count}', String(entries.length)),
+      title: t.clearHistoryConfirmTitle,
+    });
+
+    if (confirmed) {
+      await clearHistory();
+    }
+  }
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -63,7 +77,7 @@ export default function HistoryScreen() {
               {hasSavedEntries ? (
                 <PressableScale
                   accessibilityRole="button"
-                  onPress={() => void clearHistory()}
+                  onPress={() => void handleClearHistory()}
                   scaleTo={0.94}
                   style={styles.clearButton}>
                   <ThemedText type="smallBold" themeColor="danger">
