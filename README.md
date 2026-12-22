@@ -140,6 +140,16 @@ carrying that hash:
 - **A matching build exists** → publishes an over-the-air update to that branch.
 - **No matching build exists** → builds, and `deploy.yml` submits to TestFlight.
 
+EAS only finds builds it still stores, and production builds expire after 30
+days. After that, a JS-only push to `main` rebuilds the app instead of shipping an
+update. Cancel that run, check that the fingerprint matches the live build, then
+publish with:
+
+```bash
+cd apps/mobile
+npx eas-cli@latest workflow:run publish-update.yml
+```
+
 So the split is decided by what a commit touches, not by which command is run.
 Order the merges so the OTA-able work lands first, and it reaches existing
 installs immediately; the native change then triggers a build on its own.
