@@ -2,6 +2,7 @@ import {
   getCountryName,
   normalizeVatLookupInput,
   splitAddressLines,
+  type ConsultationStatus,
   type VatLookupApiErrorCode,
   type VatLookupRequest,
   type VatLookupResult
@@ -42,47 +43,77 @@ const errorStatuses: Record<VatLookupApiErrorCode, number> = {
 
 type FetchImplementation = typeof fetch;
 
+type CheckVatResponse = {
+  countryCode?: string;
+  vatNumber?: string;
+  requestDate?: string;
+  valid?: string | boolean;
+  name?: string;
+  address?: string;
+};
+
+/** Same check, but made in the name of a requester, which earns a consultation number. */
+type CheckVatApproxResponse = Omit<CheckVatResponse, 'name' | 'address'> & {
+  traderName?: string;
+  traderAddress?: string;
+  traderStreet?: string;
+  traderPostcode?: string;
+  traderCity?: string;
+  requestIdentifier?: string;
+};
+
 type SoapBody = {
   Envelope?: {
     Body?: {
       Fault?: {
         faultstring?: string;
       };
-      checkVatResponse?: {
-        countryCode?: string;
-        vatNumber?: string;
-        requestDate?: string;
-        valid?: string | boolean;
-        name?: string;
-        address?: string;
-      };
+      checkVatResponse?: CheckVatResponse;
+      checkVatApproxResponse?: CheckVatApproxResponse;
     };
   };
 };
+
+type NormalizedVat = NonNullable<ReturnType<typeof normalizeVatLookupInput>>;
+
+const INVALID_REQUESTER_FAULT = 'INVALID_REQUESTER_INFO';
+
+// A consultation number needs the requester's member state online as well as
+// the target's, so these can fail a check that would work without a requester.
+const REQUESTER_OUTAGE_CODES = new Set<VatLookupApiErrorCode>(['MS_MAX_CONCURRENT_REQ', 'MS_UNAVAILABLE']);
 
 export class VatLookupError extends Error {
   constructor(
     readonly code: VatLookupApiErrorCode,
     readonly status: number,
-    message = errorMessages[code]
+    message = errorMessages[code],
+    /** The raw VIES fault, for the ones that never reach the client as a code. */
+    readonly fault?: string
   ) {
     super(message);
     this.name = 'VatLookupError';
   }
 }
 
-function createLookupError(code: VatLookupApiErrorCode, message?: string) {
-  return new VatLookupError(code, errorStatuses[code], message ?? errorMessages[code]);
+function createLookupError(code: VatLookupApiErrorCode, fault?: string) {
+  return new VatLookupError(code, errorStatuses[code], errorMessages[code], fault);
 }
 
-function buildSoapEnvelope(countryCode: string, vatNumber: string) {
+function buildSoapEnvelope(target: NormalizedVat, requester: NormalizedVat | null) {
+  const operation = requester ? 'checkVatApprox' : 'checkVat';
+  const requesterFields = requester
+    ? `
+      <tns:requesterCountryCode>${requester.countryCode}</tns:requesterCountryCode>
+      <tns:requesterVatNumber>${requester.vatNumber}</tns:requesterVatNumber>`
+    : '';
+
   return `<?xml version="1.0" encoding="UTF-8"?>
 <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:tns="urn:ec.europa.eu:taxud:vies:services:checkVat:types">
   <soapenv:Body>
-    <tns:checkVat>
-      <tns:countryCode>${countryCode}</tns:countryCode>
-      <tns:vatNumber>${vatNumber}</tns:vatNumber>
-    </tns:checkVat>
+    <tns:${operation}>
+      <tns:countryCode>${target.countryCode}</tns:countryCode>
+      <tns:vatNumber>${target.vatNumber}</tns:vatNumber>${requesterFields}
+    </tns:${operation}>
   </soapenv:Body>
 </soapenv:Envelope>`;
 }
@@ -107,7 +138,20 @@ function normalizeFaultCode(value: string): VatLookupApiErrorCode {
   return code in errorStatuses ? code : 'UPSTREAM_ERROR';
 }
 
-function parseLookupResponse(xml: string, fallbackCountryCode: string, fallbackVatNumber: string) {
+function readTraderAddress(response: CheckVatApproxResponse) {
+  const address = sanitizeViesText(response.traderAddress);
+
+  if (address) {
+    return address;
+  }
+
+  // Some member states answer with separate fields instead of one block.
+  const cityLine = [response.traderPostcode, response.traderCity].map(sanitizeViesText).filter(Boolean).join(' ');
+
+  return [sanitizeViesText(response.traderStreet), cityLine].filter(Boolean).join('\n') || null;
+}
+
+function parseLookupResponse(xml: string, target: NormalizedVat, requester: NormalizedVat | null): VatLookupResult {
   const parsed = parser.parse(xml) as SoapBody;
   const body = parsed.Envelope?.Body;
 
@@ -116,18 +160,21 @@ function parseLookupResponse(xml: string, fallbackCountryCode: string, fallbackV
   }
 
   if (body.Fault?.faultstring) {
-    throw createLookupError(normalizeFaultCode(body.Fault.faultstring));
+    throw createLookupError(normalizeFaultCode(body.Fault.faultstring), body.Fault.faultstring.trim());
   }
 
-  const response = body.checkVatResponse;
+  const approx = body.checkVatApproxResponse;
+  const response = requester ? approx : body.checkVatResponse;
 
   if (!response?.requestDate) {
     throw createLookupError('UPSTREAM_ERROR');
   }
 
-  const countryCode = sanitizeViesText(response.countryCode)?.toUpperCase() ?? fallbackCountryCode;
-  const vatNumber = sanitizeViesText(response.vatNumber)?.toUpperCase() ?? fallbackVatNumber;
-  const address = sanitizeViesText(response.address);
+  const countryCode = sanitizeViesText(response.countryCode)?.toUpperCase() ?? target.countryCode;
+  const vatNumber = sanitizeViesText(response.vatNumber)?.toUpperCase() ?? target.vatNumber;
+  const companyName = sanitizeViesText(requester ? approx?.traderName : body.checkVatResponse?.name);
+  const address = requester && approx ? readTraderAddress(approx) : sanitizeViesText(body.checkVatResponse?.address);
+  const consultationNumber = sanitizeViesText(approx?.requestIdentifier);
 
   return {
     countryCode,
@@ -136,22 +183,24 @@ function parseLookupResponse(xml: string, fallbackCountryCode: string, fallbackV
     formattedVatNumber: `${countryCode}${vatNumber}`,
     requestDate: response.requestDate,
     valid: response.valid === true || response.valid === 'true',
-    companyName: sanitizeViesText(response.name),
+    companyName,
     address,
-    addressLines: splitAddressLines(address)
-  } satisfies VatLookupResult;
+    addressLines: splitAddressLines(address),
+    ...(requester
+      ? {
+          consultationNumber,
+          consultationStatus: consultationNumber ? 'issued' : 'unavailable',
+          requesterVatNumber: requester.formattedVatNumber
+        }
+      : {})
+  };
 }
 
-export async function lookupVat(
-  input: VatLookupRequest,
-  fetchImplementation: FetchImplementation = fetch
+async function requestVies(
+  target: NormalizedVat,
+  requester: NormalizedVat | null,
+  fetchImplementation: FetchImplementation
 ) {
-  const normalized = normalizeVatLookupInput(input);
-
-  if (!normalized) {
-    throw createLookupError('BAD_REQUEST');
-  }
-
   let response: Response;
 
   try {
@@ -161,7 +210,7 @@ export async function lookupVat(
         'Content-Type': 'text/xml; charset=utf-8',
         SOAPAction: ''
       },
-      body: buildSoapEnvelope(normalized.countryCode, normalized.vatNumber),
+      body: buildSoapEnvelope(target, requester),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       cache: 'no-store'
     });
@@ -175,5 +224,49 @@ export async function lookupVat(
 
   const xml = await response.text();
 
-  return parseLookupResponse(xml, normalized.countryCode, normalized.vatNumber);
+  return parseLookupResponse(xml, target, requester);
+}
+
+export async function lookupVat(
+  input: VatLookupRequest,
+  fetchImplementation: FetchImplementation = fetch
+): Promise<VatLookupResult> {
+  const target = normalizeVatLookupInput(input);
+
+  if (!target) {
+    throw createLookupError('BAD_REQUEST');
+  }
+
+  const rawRequester = typeof input.requesterVatNumber === 'string' ? input.requesterVatNumber.trim() : '';
+
+  if (!rawRequester) {
+    return requestVies(target, null, fetchImplementation);
+  }
+
+  const requester = normalizeVatLookupInput({ vatNumber: rawRequester });
+  let failure: ConsultationStatus = 'requester_invalid';
+
+  if (requester) {
+    try {
+      return await requestVies(target, requester, fetchImplementation);
+    } catch (error) {
+      if (!(error instanceof VatLookupError)) {
+        throw error;
+      }
+
+      if (REQUESTER_OUTAGE_CODES.has(error.code)) {
+        failure = 'unavailable';
+      } else if (error.fault !== INVALID_REQUESTER_FAULT) {
+        throw error;
+      }
+    }
+  }
+
+  // Asking for proof must never cost someone the answer itself.
+  return {
+    ...(await requestVies(target, null, fetchImplementation)),
+    consultationNumber: null,
+    consultationStatus: failure,
+    requesterVatNumber: requester?.formattedVatNumber ?? null
+  };
 }
