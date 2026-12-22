@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { openBrowserAsync } from 'expo-web-browser';
-import { type ReactNode } from 'react';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/icon';
@@ -11,13 +11,13 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { PRIVACY_POLICY_URL, SUPPORT_EMAIL, TERMS_URL } from '@/constants/links';
-import { useBilling } from '@/context/billing-context';
+import { useBilling, type RestoreOutcome } from '@/context/billing-context';
 import { useI18n } from '@/lib/i18n';
 import { useTheme } from '@/hooks/use-theme';
 
 export default function SettingsScreen() {
   const theme = useTheme();
-  const { formatDate, settings } = useI18n();
+  const { billing, formatDate, settings } = useI18n();
   const {
     activeEntitlement,
     billingError,
@@ -29,6 +29,22 @@ export default function SettingsScreen() {
     remainingFreeLookups,
     restorePurchases,
   } = useBilling();
+
+  const [restoreOutcome, setRestoreOutcome] = useState<RestoreOutcome | null>(null);
+
+  // A failure is shown through billingError; these are the outcomes that used
+  // to leave the button looking dead.
+  const restoreMessage =
+    restoreOutcome === 'restored'
+      ? settings.restoreSuccessLabel
+      : restoreOutcome === 'nothing_found'
+        ? settings.restoreNothingLabel
+        : null;
+
+  async function handleRestore() {
+    setRestoreOutcome(null);
+    setRestoreOutcome(await restorePurchases());
+  }
 
   const usedFreeLookups = Math.max(0, freeLookupLimit - remainingFreeLookups);
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
@@ -101,13 +117,30 @@ export default function SettingsScreen() {
             <PressableScale
               accessibilityRole="button"
               disabled={isRestorePending}
-              onPress={() => void restorePurchases()}
+              onPress={() => void handleRestore()}
               scaleTo={0.97}
               style={styles.restoreButton}>
+              {isRestorePending ? <ActivityIndicator color={theme.accent} size="small" /> : null}
               <ThemedText type="smallBold" themeColor="accent">
                 {isRestorePending ? settings.restoringLabel : settings.restoreButton}
               </ThemedText>
             </PressableScale>
+
+            {restoreMessage ? (
+              <View accessibilityLiveRegion="polite" style={styles.restoreMessage}>
+                <Icon
+                  name={restoreOutcome === 'restored' ? 'check' : 'info'}
+                  size={14}
+                  themeColor={restoreOutcome === 'restored' ? 'success' : 'textSecondary'}
+                />
+                <ThemedText
+                  type="small"
+                  themeColor={restoreOutcome === 'restored' ? 'success' : 'textSecondary'}
+                  style={styles.restoreMessageText}>
+                  {restoreMessage}
+                </ThemedText>
+              </View>
+            ) : null}
 
             {!hasActiveSubscription ? (
               <ThemedText type="small" themeColor="textTertiary" style={styles.autoRenewNote}>
@@ -118,7 +151,7 @@ export default function SettingsScreen() {
 
           {billingError ? (
             <ThemedText type="small" themeColor="danger" style={styles.errorText}>
-              {billingError}
+              {billing.billingErrors[billingError]}
             </ThemedText>
           ) : null}
 
@@ -252,7 +285,19 @@ const styles = StyleSheet.create({
   },
   restoreButton: {
     alignItems: 'center',
+    flexDirection: 'row',
+    gap: Spacing.two,
+    justifyContent: 'center',
     paddingVertical: Spacing.one,
+  },
+  restoreMessage: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  restoreMessageText: {
+    flex: 1,
+    lineHeight: 20,
   },
   autoRenewNote: {
     lineHeight: 17,
