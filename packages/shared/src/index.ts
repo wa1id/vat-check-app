@@ -1,3 +1,9 @@
+export {
+  buildCheckRecordHtml,
+  getCheckRecordFileName,
+  type CheckRecordLabels,
+} from './check-record';
+
 export type EuCountry = {
   code: string;
   name: string;
@@ -6,7 +12,16 @@ export type EuCountry = {
 export type VatLookupRequest = {
   countryCode?: string;
   vatNumber: string;
+  /** The user's own full VAT number. VIES only issues proof of a check to a known requester. */
+  requesterVatNumber?: string;
 };
+
+export type ConsultationStatus =
+  | 'issued'
+  /** VIES did not accept the requester's own VAT number. */
+  | 'requester_invalid'
+  /** The check itself worked, but VIES returned no consultation number. */
+  | 'unavailable';
 
 export type VatLookupResult = {
   countryCode: string;
@@ -18,6 +33,10 @@ export type VatLookupResult = {
   companyName: string | null;
   address: string | null;
   addressLines: string[];
+  /** The consultation fields are only present when the check named a requester. */
+  consultationNumber?: string | null;
+  consultationStatus?: ConsultationStatus;
+  requesterVatNumber?: string | null;
 };
 
 export type VatHistoryEntry = VatLookupResult & {
@@ -182,6 +201,45 @@ export function normalizeVatLookupInput(input: VatLookupRequest) {
     vatNumber,
     formattedVatNumber: formatVatNumber(countryCode, vatNumber)
   };
+}
+
+// Every EU VAT body is digit-dominant (the shortest is eight digits), so this
+// rules out prose like "DE 12 units" that is otherwise shaped like a number.
+const MIN_CANDIDATE_DIGITS = 4;
+const MAX_CANDIDATE_LENGTH = 14;
+
+/**
+ * Pulls the first plausible VAT number out of arbitrary text — a bare
+ * "NL123456789B01", a labelled "VAT: NL 1234.56789.B01", or a whole invoice
+ * line. Used to offer a one-tap paste from the clipboard.
+ *
+ * Scans each two-letter word start independently (a failed candidate must not
+ * swallow the rest of the string) and joins whole tokens only, so a trailing
+ * word can never be absorbed into the number.
+ */
+export function extractVatCandidate(value: string) {
+  const upperValue = value.toUpperCase();
+
+  for (const start of upperValue.matchAll(/\b[A-Z]{2}/g)) {
+    const run = upperValue.slice(start.index).match(/^[0-9A-Z+*\s.\-]+/)?.[0] ?? '';
+    const tokens = run.split(/[\s.\-]+/).filter(Boolean);
+
+    for (let count = tokens.length; count > 0; count -= 1) {
+      const candidate = tokens.slice(0, count).join('');
+
+      if (candidate.length > MAX_CANDIDATE_LENGTH) {
+        continue;
+      }
+
+      const normalized = normalizeVatLookupInput({ vatNumber: candidate });
+
+      if (normalized && (normalized.vatNumber.match(/\d/g) ?? []).length >= MIN_CANDIDATE_DIGITS) {
+        return normalized;
+      }
+    }
+  }
+
+  return null;
 }
 
 export function createHistoryEntry(result: VatLookupResult): VatHistoryEntry {

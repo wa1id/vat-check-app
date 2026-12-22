@@ -17,7 +17,7 @@ export default function HistoryRecordScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { entries, isHydrated } = useHistory();
-  const { formatDateTime, t } = useI18n();
+  const { t } = useI18n();
 
   const entry = entries.find((candidate) => candidate.lookedUpAt === checkedAt);
 
@@ -42,19 +42,7 @@ export default function HistoryRecordScreen() {
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
         style={styles.scroll}>
-        <VatResultCard
-          addressLabel={t.addressLabel}
-          checkedAtLabel={t.lastCheckedLabel}
-          companyLabel={t.companyLabel}
-          emptyValueLabel={t.emptyValueLabel}
-          formatDateTime={formatDateTime}
-          invalidLabel={t.invalidLabel}
-          result={entry}
-          savedLabel={t.savedResultLabel}
-          shareLabel={t.shareLabel}
-          sourceLabel={t.sourceLabel}
-          validLabel={t.validLabel}
-        />
+        <VatResultCard isSaved result={entry} />
 
         <PressableScale
           accessibilityRole="button"

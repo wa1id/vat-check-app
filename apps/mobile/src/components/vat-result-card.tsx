@@ -1,4 +1,7 @@
-import { Share, StyleSheet, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Share, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { splitAddressLines, type VatHistoryEntry } from '@vat-check/shared';
@@ -8,51 +11,101 @@ import { PressableScale } from '@/components/pressable-scale';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { cardShadow, Fonts, Radius, Spacing } from '@/constants/theme';
+import { useRequester } from '@/context/requester-context';
+import { canExportCheckRecord, exportCheckRecord } from '@/lib/check-record';
+import { useI18n } from '@/lib/i18n';
 import { useTheme } from '@/hooks/use-theme';
 
+const COPIED_FEEDBACK_MS = 1600;
+
+type CopyableField = 'address' | 'company' | 'consultation' | 'vatNumber';
+
 type VatResultCardProps = {
-  addressLabel: string;
-  checkedAtLabel: string;
-  companyLabel: string;
-  emptyValueLabel: string;
-  invalidLabel: string;
+  /** Stored records say so, so an old verdict never reads as a fresh one. */
+  isSaved?: boolean;
   result: VatHistoryEntry;
-  /** Set when showing a stored record, so an old verdict never reads as a fresh one. */
-  savedLabel?: string;
-  shareLabel: string;
-  sourceLabel: string;
-  validLabel: string;
-  formatDateTime: (value: string) => string;
 };
 
-export function VatResultCard({
-  addressLabel,
-  checkedAtLabel,
-  companyLabel,
-  emptyValueLabel,
-  invalidLabel,
-  result,
-  savedLabel,
-  shareLabel,
-  sourceLabel,
-  validLabel,
-  formatDateTime,
-}: VatResultCardProps) {
+export function VatResultCard({ isSaved = false, result }: VatResultCardProps) {
   const theme = useTheme();
+  const router = useRouter();
+  const { formatDate, formatDateTime, language, proof, t } = useI18n();
+  const { requesterVatNumber } = useRequester();
+  const [isExporting, setIsExporting] = useState(false);
+  const [copiedField, setCopiedField] = useState<CopyableField | null>(null);
   const accentColor = result.valid ? theme.success : theme.danger;
-  const statusLabel = result.valid ? validLabel : invalidLabel;
+  const statusLabel = result.valid ? t.validLabel : t.invalidLabel;
   const addressLines = splitAddressLines(result.address);
+
+  // A rejected own number deserves a pointer whatever the verdict was. The other
+  // two only matter for a number someone is about to invoice.
+  const proofNote =
+    result.consultationStatus === 'requester_invalid'
+      ? { opensSettings: true, text: proof.requesterRejected }
+      : !result.valid || isSaved
+        ? null
+        : result.consultationStatus === 'unavailable'
+          ? { opensSettings: false, text: proof.consultationUnavailable }
+          : !result.consultationStatus && !requesterVatNumber
+            ? { opensSettings: true, text: proof.setupPrompt }
+            : null;
+
+  useEffect(() => {
+    if (!copiedField) {
+      return;
+    }
+
+    const timeout = setTimeout(() => setCopiedField(null), COPIED_FEEDBACK_MS);
+
+    return () => clearTimeout(timeout);
+  }, [copiedField]);
+
+  async function copyField(field: CopyableField, value: string) {
+    await Clipboard.setStringAsync(value);
+    setCopiedField(field);
+  }
 
   async function handleShare() {
     const lines = [
       `${result.formattedVatNumber} — ${statusLabel}`,
-      result.companyName ? `${companyLabel}: ${result.companyName}` : null,
-      addressLines.length ? `${addressLabel}: ${addressLines.join(', ')}` : null,
-      `${checkedAtLabel}: ${formatDateTime(result.lookedUpAt)}`,
-      `${sourceLabel}: EU VIES`,
+      result.companyName ? `${t.companyLabel}: ${result.companyName}` : null,
+      addressLines.length ? `${t.addressLabel}: ${addressLines.join(', ')}` : null,
+      `${t.lastCheckedLabel}: ${formatDateTime(result.lookedUpAt)}`,
+      result.consultationNumber ? `${proof.consultationLabel}: ${result.consultationNumber}` : null,
+      `${t.sourceLabel}: EU VIES`,
     ].filter(Boolean);
 
     await Share.share({ message: lines.join('\n') });
+  }
+
+  async function handleExport() {
+    setIsExporting(true);
+
+    try {
+      await exportCheckRecord(result, {
+        checkedAt: formatDateTime(result.lookedUpAt),
+        labels: {
+          address: t.addressLabel,
+          checkedAt: t.lastCheckedLabel,
+          company: t.companyLabel,
+          consultationNumber: proof.consultationLabel,
+          footnote: proof.pdfFootnote,
+          notReturned: t.emptyValueLabel,
+          requestDate: t.requestDateLabel,
+          requester: proof.requesterLabel,
+          source: t.sourceLabel,
+          title: proof.pdfTitle,
+          vatNumber: t.vatLabel,
+          verdict: statusLabel,
+        },
+        language,
+        requestDate: formatDate(result.requestDate),
+      });
+    } catch {
+      Alert.alert(proof.pdfErrorTitle, proof.pdfErrorBody);
+    } finally {
+      setIsExporting(false);
+    }
   }
 
   return (
@@ -62,18 +115,30 @@ export function VatResultCard({
         style={[styles.card, { borderColor: theme.border }, cardShadow(theme.shadow)]}>
         <View style={[styles.topBand, { backgroundColor: theme.accent }]} />
         <View style={styles.header}>
-          <View style={styles.headerCopy}>
+          <PressableScale
+            accessibilityLabel={t.copyAccessibilityLabel.replace('{label}', result.formattedVatNumber)}
+            accessibilityRole="button"
+            onPress={() => void copyField('vatNumber', result.formattedVatNumber)}
+            scaleTo={0.98}
+            style={styles.headerCopy}>
             <ThemedText type="caption" themeColor="textTertiary">
-              {savedLabel ?? sourceLabel} · EU VIES
+              {isSaved ? t.savedResultLabel : t.sourceLabel} · EU VIES
             </ThemedText>
-            <ThemedText
-              adjustsFontSizeToFit
-              minimumFontScale={0.6}
-              numberOfLines={1}
-              style={[styles.vatNumberText, { color: theme.text }]}>
-              {result.formattedVatNumber}
-            </ThemedText>
-          </View>
+            <View style={styles.vatNumberRow}>
+              <ThemedText
+                adjustsFontSizeToFit
+                minimumFontScale={0.6}
+                numberOfLines={1}
+                style={[styles.vatNumberText, { color: theme.text }]}>
+                {result.formattedVatNumber}
+              </ThemedText>
+              <Icon
+                name={copiedField === 'vatNumber' ? 'check' : 'copy'}
+                size={14}
+                themeColor={copiedField === 'vatNumber' ? 'success' : 'textTertiary'}
+              />
+            </View>
+          </PressableScale>
           <View style={[styles.stamp, { borderColor: accentColor }]}>
             <ThemedText style={[styles.stampText, { color: accentColor }]}>{statusLabel}</ThemedText>
           </View>
@@ -83,28 +148,88 @@ export function VatResultCard({
 
         <View style={styles.body}>
           <DetailRow
-            label={companyLabel}
-            value={result.companyName ?? emptyValueLabel}
+            copiedLabel={t.copiedLabel}
+            copyAccessibilityLabel={t.copyAccessibilityLabel}
+            isCopied={copiedField === 'company'}
+            label={t.companyLabel}
             muted={!result.companyName}
+            onCopy={result.companyName ? () => void copyField('company', result.companyName ?? '') : undefined}
+            value={result.companyName ?? t.emptyValueLabel}
           />
           <Divider color={theme.border} />
           <DetailRow
-            label={addressLabel}
-            value={addressLines.length ? addressLines.join('\n') : emptyValueLabel}
+            copiedLabel={t.copiedLabel}
+            copyAccessibilityLabel={t.copyAccessibilityLabel}
+            isCopied={copiedField === 'address'}
+            label={t.addressLabel}
             muted={!addressLines.length}
+            onCopy={
+              addressLines.length ? () => void copyField('address', addressLines.join('\n')) : undefined
+            }
+            value={addressLines.length ? addressLines.join('\n') : t.emptyValueLabel}
           />
+          {result.consultationNumber ? (
+            <>
+              <Divider color={theme.border} />
+              <DetailRow
+                copiedLabel={t.copiedLabel}
+                copyAccessibilityLabel={t.copyAccessibilityLabel}
+                isCopied={copiedField === 'consultation'}
+                label={proof.consultationLabel}
+                onCopy={() => void copyField('consultation', result.consultationNumber ?? '')}
+                value={result.consultationNumber}
+              />
+            </>
+          ) : proofNote ? (
+            <>
+              <Divider color={theme.border} />
+              <PressableScale
+                accessibilityRole="button"
+                disabled={!proofNote.opensSettings}
+                onPress={() => router.push('/settings')}
+                scaleTo={0.99}
+                style={styles.proofNote}>
+                <Icon name="shield" size={16} themeColor={proofNote.opensSettings ? 'accent' : 'textTertiary'} />
+                <ThemedText
+                  type="small"
+                  themeColor={proofNote.opensSettings ? 'accent' : 'textSecondary'}
+                  style={styles.proofNoteText}>
+                  {proofNote.text}
+                </ThemedText>
+                {proofNote.opensSettings ? <Icon name="chevron-right" size={14} themeColor="accent" /> : null}
+              </PressableScale>
+            </>
+          ) : null}
           <Divider color={theme.border} />
           <View style={styles.metaRow}>
             <View style={styles.metaItem}>
               <ThemedText type="caption" themeColor="textTertiary">
-                {checkedAtLabel}
+                {t.lastCheckedLabel}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
                 {formatDateTime(result.lookedUpAt)}
               </ThemedText>
             </View>
+            {canExportCheckRecord ? (
+              <PressableScale
+                accessibilityLabel={proof.pdfButton}
+                accessibilityRole="button"
+                disabled={isExporting}
+                onPress={() => void handleExport()}
+                scaleTo={0.94}
+                style={[styles.pdfButton, { borderColor: theme.borderStrong }]}>
+                {isExporting ? (
+                  <ActivityIndicator color={theme.accent} size="small" />
+                ) : (
+                  <Icon name="file-text" size={16} themeColor="accent" />
+                )}
+                <ThemedText type="smallBold" themeColor="accent">
+                  PDF
+                </ThemedText>
+              </PressableScale>
+            ) : null}
             <PressableScale
-              accessibilityLabel={shareLabel}
+              accessibilityLabel={t.shareLabel}
               accessibilityRole="button"
               onPress={handleShare}
               scaleTo={0.9}
@@ -118,16 +243,64 @@ export function VatResultCard({
   );
 }
 
-function DetailRow({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
-  return (
-    <View style={styles.detailRow}>
-      <ThemedText type="caption" themeColor="textTertiary">
-        {label}
-      </ThemedText>
+type DetailRowProps = {
+  copiedLabel: string;
+  copyAccessibilityLabel: string;
+  isCopied: boolean;
+  label: string;
+  muted?: boolean;
+  /** Omitted when the member state returned nothing worth copying. */
+  onCopy?: () => void;
+  value: string;
+};
+
+function DetailRow({
+  copiedLabel,
+  copyAccessibilityLabel,
+  isCopied,
+  label,
+  muted,
+  onCopy,
+  value,
+}: DetailRowProps) {
+  const body = (
+    <>
+      <View style={styles.detailLabelRow}>
+        <ThemedText type="caption" themeColor="textTertiary">
+          {label}
+        </ThemedText>
+        {onCopy ? (
+          isCopied ? (
+            <View style={styles.copiedRow}>
+              <Icon name="check" size={12} themeColor="success" />
+              <ThemedText type="caption" themeColor="success">
+                {copiedLabel}
+              </ThemedText>
+            </View>
+          ) : (
+            <Icon name="copy" size={13} themeColor="textTertiary" />
+          )
+        ) : null}
+      </View>
       <ThemedText type="default" themeColor={muted ? 'textTertiary' : 'text'} style={styles.detailValue}>
         {value}
       </ThemedText>
-    </View>
+    </>
+  );
+
+  if (!onCopy) {
+    return <View style={styles.detailRow}>{body}</View>;
+  }
+
+  return (
+    <PressableScale
+      accessibilityLabel={copyAccessibilityLabel.replace('{label}', label)}
+      accessibilityRole="button"
+      onPress={onCopy}
+      scaleTo={0.99}
+      style={styles.detailRow}>
+      {body}
+    </PressableScale>
   );
 }
 
@@ -157,7 +330,13 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
     minWidth: 0,
   },
+  vatNumberRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
   vatNumberText: {
+    flexShrink: 1,
     fontFamily: Fonts.monoBold,
     fontSize: 19,
     lineHeight: 24,
@@ -178,6 +357,24 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     textTransform: 'uppercase',
   },
+  proofNote: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  proofNoteText: {
+    flex: 1,
+    lineHeight: 19,
+  },
+  pdfButton: {
+    alignItems: 'center',
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: Spacing.one + Spacing.half,
+    height: 36,
+    paddingHorizontal: Spacing.three,
+  },
   shareButton: {
     alignItems: 'center',
     borderRadius: Radius.pill,
@@ -194,6 +391,17 @@ const styles = StyleSheet.create({
   detailRow: {
     gap: Spacing.one,
   },
+  detailLabelRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: Spacing.two,
+    justifyContent: 'space-between',
+  },
+  copiedRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: Spacing.one,
+  },
   detailValue: {
     lineHeight: 22,
   },
@@ -203,9 +411,10 @@ const styles = StyleSheet.create({
   metaRow: {
     alignItems: 'center',
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    gap: Spacing.two,
   },
   metaItem: {
+    flex: 1,
     gap: Spacing.one,
   },
 });

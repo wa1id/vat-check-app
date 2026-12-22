@@ -61,6 +61,24 @@ type SettingsTranslationSet = {
   dataPrivacyNote: string;
 };
 
+type ProofTranslationSet = {
+  ownVatTitle: string;
+  ownVatBody: string;
+  ownVatSave: string;
+  ownVatRemove: string;
+  ownVatInvalid: string;
+  consultationLabel: string;
+  consultationUnavailable: string;
+  requesterRejected: string;
+  setupPrompt: string;
+  requesterLabel: string;
+  pdfButton: string;
+  pdfTitle: string;
+  pdfErrorTitle: string;
+  pdfErrorBody: string;
+  pdfFootnote: string;
+};
+
 type TranslationSet = {
   addressLabel: string;
   appName: string;
@@ -68,8 +86,12 @@ type TranslationSet = {
   clearHistoryConfirmBody: string;
   clearHistoryConfirmTitle: string;
   clearHistoryLabel: string;
+  clipboardNoVatLabel: string;
+  clipboardPasteLabel: string;
   closeLabel: string;
   companyLabel: string;
+  copiedLabel: string;
+  copyAccessibilityLabel: string;
   countryLabel: string;
   countryPickerTitle: string;
   emptyValueLabel: string;
@@ -141,6 +163,10 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     rerunLabel: 'Check again',
     retryLabel: 'Try again',
     shareLabel: 'Share',
+    copiedLabel: 'Copied',
+    copyAccessibilityLabel: 'Copy {label}',
+    clipboardPasteLabel: 'Paste from clipboard',
+    clipboardNoVatLabel: 'No VAT number found on the clipboard.',
     closeLabel: 'Close',
     errors: {
       BAD_REQUEST: 'Enter a valid EU VAT number.',
@@ -192,6 +218,10 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     rerunLabel: 'Opnieuw controleren',
     retryLabel: 'Opnieuw proberen',
     shareLabel: 'Delen',
+    copiedLabel: 'Gekopieerd',
+    copyAccessibilityLabel: '{label} kopiëren',
+    clipboardPasteLabel: 'Plakken vanaf klembord',
+    clipboardNoVatLabel: 'Geen btw-nummer op het klembord gevonden.',
     closeLabel: 'Sluiten',
     errors: {
       BAD_REQUEST: 'Voer een geldig EU-btw-nummer in.',
@@ -243,6 +273,10 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     rerunLabel: 'Erneut prüfen',
     retryLabel: 'Erneut versuchen',
     shareLabel: 'Teilen',
+    copiedLabel: 'Kopiert',
+    copyAccessibilityLabel: '{label} kopieren',
+    clipboardPasteLabel: 'Aus Zwischenablage einfügen',
+    clipboardNoVatLabel: 'Keine USt-IdNr. in der Zwischenablage gefunden.',
     closeLabel: 'Schließen',
     errors: {
       BAD_REQUEST: 'Geben Sie eine gültige EU-USt-IdNr. ein.',
@@ -294,6 +328,10 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     rerunLabel: 'Vérifier à nouveau',
     retryLabel: 'Réessayer',
     shareLabel: 'Partager',
+    copiedLabel: 'Copié',
+    copyAccessibilityLabel: 'Copier {label}',
+    clipboardPasteLabel: 'Coller depuis le presse-papiers',
+    clipboardNoVatLabel: 'Aucun numéro de TVA trouvé dans le presse-papiers.',
     closeLabel: 'Fermer',
     errors: {
       BAD_REQUEST: 'Saisissez un numéro de TVA UE valide.',
@@ -345,6 +383,10 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     rerunLabel: 'Volver a comprobar',
     retryLabel: 'Reintentar',
     shareLabel: 'Compartir',
+    copiedLabel: 'Copiado',
+    copyAccessibilityLabel: 'Copiar {label}',
+    clipboardPasteLabel: 'Pegar desde el portapapeles',
+    clipboardNoVatLabel: 'No se encontró ningún número de IVA en el portapapeles.',
     closeLabel: 'Cerrar',
     errors: {
       BAD_REQUEST: 'Introduce un número de IVA de la UE válido.',
@@ -396,6 +438,10 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     rerunLabel: 'Verifica di nuovo',
     retryLabel: 'Riprova',
     shareLabel: 'Condividi',
+    copiedLabel: 'Copiato',
+    copyAccessibilityLabel: 'Copia {label}',
+    clipboardPasteLabel: 'Incolla dagli appunti',
+    clipboardNoVatLabel: 'Nessuna partita IVA trovata negli appunti.',
     closeLabel: 'Chiudi',
     errors: {
       BAD_REQUEST: 'Inserisci una partita IVA UE valida.',
@@ -447,6 +493,10 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     rerunLabel: 'Verificar novamente',
     retryLabel: 'Tentar novamente',
     shareLabel: 'Partilhar',
+    copiedLabel: 'Copiado',
+    copyAccessibilityLabel: 'Copiar {label}',
+    clipboardPasteLabel: 'Colar da área de transferência',
+    clipboardNoVatLabel: 'Não foi encontrado nenhum número de IVA na área de transferência.',
     closeLabel: 'Fechar',
     errors: {
       BAD_REQUEST: 'Introduza um número de IVA da UE válido.',
@@ -860,6 +910,145 @@ const settingsTranslations: Record<SupportedLanguage, SettingsTranslationSet> = 
   },
 };
 
+const proofTranslations: Record<SupportedLanguage, ProofTranslationSet> = {
+  en: {
+    ownVatTitle: 'Your VAT number',
+    ownVatBody:
+      'Add your own VAT number and VIES gives every check an official consultation number. Keep it as proof that you checked your customer.',
+    ownVatSave: 'Save',
+    ownVatRemove: 'Remove',
+    ownVatInvalid: 'Enter the full number, starting with the country code. Example: {example}',
+    consultationLabel: 'Consultation number',
+    consultationUnavailable: 'VIES gave no consultation number this time. Check again to request one.',
+    requesterRejected: 'VIES did not accept your own VAT number. Check it in Settings.',
+    setupPrompt: 'Need proof of this check? Add your own VAT number.',
+    requesterLabel: 'Checked by',
+    pdfButton: 'Save as PDF',
+    pdfTitle: 'VAT number check',
+    pdfErrorTitle: 'The PDF could not be made',
+    pdfErrorBody: 'Please try again.',
+    pdfFootnote:
+      'Made with VAT Check EU from the answer VIES gave at the time shown. This is not an official EU document.',
+  },
+  nl: {
+    ownVatTitle: 'Jouw btw-nummer',
+    ownVatBody:
+      'Voeg je eigen btw-nummer toe en VIES geeft elke controle een officieel raadplegingsnummer. Bewaar het als bewijs dat je je klant hebt gecontroleerd.',
+    ownVatSave: 'Bewaar',
+    ownVatRemove: 'Verwijder',
+    ownVatInvalid: 'Voer het volledige nummer in, te beginnen met de landcode. Voorbeeld: {example}',
+    consultationLabel: 'Raadplegingsnummer',
+    consultationUnavailable: 'VIES gaf deze keer geen raadplegingsnummer. Controleer opnieuw om er een aan te vragen.',
+    requesterRejected: 'VIES accepteerde je eigen btw-nummer niet. Controleer het bij Instellingen.',
+    setupPrompt: 'Bewijs van deze controle nodig? Voeg je eigen btw-nummer toe.',
+    requesterLabel: 'Gecontroleerd door',
+    pdfButton: 'Bewaar als pdf',
+    pdfTitle: 'Controle btw-nummer',
+    pdfErrorTitle: 'De pdf kon niet worden gemaakt',
+    pdfErrorBody: 'Probeer het opnieuw.',
+    pdfFootnote:
+      'Gemaakt met VAT Check EU op basis van het antwoord van VIES op het vermelde tijdstip. Dit is geen officieel EU-document.',
+  },
+  de: {
+    ownVatTitle: 'Ihre USt-IdNr.',
+    ownVatBody:
+      'Fügen Sie Ihre eigene USt-IdNr. hinzu, und VIES vergibt für jede Prüfung eine offizielle Konsultationsnummer. Bewahren Sie sie als Nachweis auf, dass Sie Ihren Kunden geprüft haben.',
+    ownVatSave: 'Sichern',
+    ownVatRemove: 'Entfernen',
+    ownVatInvalid: 'Geben Sie die vollständige Nummer mit Ländercode ein. Beispiel: {example}',
+    consultationLabel: 'Konsultationsnummer',
+    consultationUnavailable:
+      'VIES hat dieses Mal keine Konsultationsnummer vergeben. Prüfen Sie erneut, um eine anzufordern.',
+    requesterRejected: 'VIES hat Ihre eigene USt-IdNr. nicht akzeptiert. Prüfen Sie sie in den Einstellungen.',
+    setupPrompt: 'Brauchen Sie einen Nachweis? Fügen Sie Ihre eigene USt-IdNr. hinzu.',
+    requesterLabel: 'Geprüft von',
+    pdfButton: 'Als PDF sichern',
+    pdfTitle: 'Prüfung der USt-IdNr.',
+    pdfErrorTitle: 'Die PDF konnte nicht erstellt werden',
+    pdfErrorBody: 'Bitte versuchen Sie es erneut.',
+    pdfFootnote:
+      'Erstellt mit VAT Check EU aus der Antwort von VIES zum angegebenen Zeitpunkt. Dies ist kein offizielles EU-Dokument.',
+  },
+  fr: {
+    ownVatTitle: 'Votre numéro de TVA',
+    ownVatBody:
+      'Ajoutez votre propre numéro de TVA et VIES attribue à chaque vérification un numéro de consultation officiel. Conservez-le comme preuve que vous avez vérifié votre client.',
+    ownVatSave: 'Enregistrer',
+    ownVatRemove: 'Supprimer',
+    ownVatInvalid: 'Saisissez le numéro complet, en commençant par le code pays. Exemple : {example}',
+    consultationLabel: 'Numéro de consultation',
+    consultationUnavailable:
+      'VIES n’a pas fourni de numéro de consultation cette fois. Vérifiez à nouveau pour en demander un.',
+    requesterRejected: 'VIES n’a pas accepté votre propre numéro de TVA. Vérifiez-le dans les réglages.',
+    setupPrompt: 'Besoin d’une preuve ? Ajoutez votre propre numéro de TVA.',
+    requesterLabel: 'Vérifié par',
+    pdfButton: 'Enregistrer en PDF',
+    pdfTitle: 'Vérification du numéro de TVA',
+    pdfErrorTitle: 'Le PDF n’a pas pu être créé',
+    pdfErrorBody: 'Veuillez réessayer.',
+    pdfFootnote:
+      'Créé avec VAT Check EU à partir de la réponse de VIES à l’heure indiquée. Ceci n’est pas un document officiel de l’UE.',
+  },
+  es: {
+    ownVatTitle: 'Tu número de IVA',
+    ownVatBody:
+      'Añade tu propio número de IVA y VIES asignará a cada consulta un número de consulta oficial. Guárdalo como prueba de que comprobaste a tu cliente.',
+    ownVatSave: 'Guardar',
+    ownVatRemove: 'Eliminar',
+    ownVatInvalid: 'Introduce el número completo, empezando por el código de país. Ejemplo: {example}',
+    consultationLabel: 'Número de consulta',
+    consultationUnavailable: 'VIES no ha dado un número de consulta esta vez. Vuelve a comprobar para solicitar uno.',
+    requesterRejected: 'VIES no ha aceptado tu propio número de IVA. Revísalo en Ajustes.',
+    setupPrompt: '¿Necesitas una prueba? Añade tu propio número de IVA.',
+    requesterLabel: 'Comprobado por',
+    pdfButton: 'Guardar como PDF',
+    pdfTitle: 'Comprobación del número de IVA',
+    pdfErrorTitle: 'No se pudo crear el PDF',
+    pdfErrorBody: 'Inténtalo de nuevo.',
+    pdfFootnote:
+      'Creado con VAT Check EU a partir de la respuesta de VIES en el momento indicado. No es un documento oficial de la UE.',
+  },
+  it: {
+    ownVatTitle: 'La tua partita IVA',
+    ownVatBody:
+      'Aggiungi la tua partita IVA e VIES assegnerà a ogni verifica un numero di consultazione ufficiale. Conservalo come prova di aver verificato il cliente.',
+    ownVatSave: 'Salva',
+    ownVatRemove: 'Rimuovi',
+    ownVatInvalid: 'Inserisci il numero completo, iniziando dal codice del Paese. Esempio: {example}',
+    consultationLabel: 'Numero di consultazione',
+    consultationUnavailable:
+      'Questa volta VIES non ha fornito un numero di consultazione. Verifica di nuovo per richiederlo.',
+    requesterRejected: 'VIES non ha accettato la tua partita IVA. Controllala nelle Impostazioni.',
+    setupPrompt: 'Ti serve una prova? Aggiungi la tua partita IVA.',
+    requesterLabel: 'Verificato da',
+    pdfButton: 'Salva come PDF',
+    pdfTitle: 'Verifica della partita IVA',
+    pdfErrorTitle: 'Impossibile creare il PDF',
+    pdfErrorBody: 'Riprova.',
+    pdfFootnote:
+      'Creato con VAT Check EU dalla risposta di VIES all’ora indicata. Non è un documento ufficiale dell’UE.',
+  },
+  pt: {
+    ownVatTitle: 'O seu número de IVA',
+    ownVatBody:
+      'Adicione o seu próprio número de IVA e o VIES atribui a cada consulta um número de consulta oficial. Guarde-o como prova de que verificou o seu cliente.',
+    ownVatSave: 'Guardar',
+    ownVatRemove: 'Remover',
+    ownVatInvalid: 'Introduza o número completo, a começar pelo código do país. Exemplo: {example}',
+    consultationLabel: 'Número de consulta',
+    consultationUnavailable: 'Desta vez o VIES não forneceu um número de consulta. Verifique novamente para pedir um.',
+    requesterRejected: 'O VIES não aceitou o seu próprio número de IVA. Verifique-o nas Definições.',
+    setupPrompt: 'Precisa de uma prova? Adicione o seu próprio número de IVA.',
+    requesterLabel: 'Verificado por',
+    pdfButton: 'Guardar como PDF',
+    pdfTitle: 'Verificação do número de IVA',
+    pdfErrorTitle: 'Não foi possível criar o PDF',
+    pdfErrorBody: 'Tente novamente.',
+    pdfFootnote:
+      'Criado com o VAT Check EU a partir da resposta do VIES à hora indicada. Não é um documento oficial da UE.',
+  },
+};
+
 const supportedCountryCodes = new Set([
   'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'EL', 'ES', 'FI', 'FR', 'HR', 'HU', 'IE',
   'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK', 'XI'
@@ -947,6 +1136,8 @@ export function useI18n() {
     formatFreeLookupsLeft,
     formatDate,
     formatDateTime,
+    language,
+    proof: proofTranslations[language] ?? proofTranslations.en,
     regionCode: locale.regionCode,
     t,
     translateError,

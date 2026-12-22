@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { LegalShell, Section, SUPPORT_EMAIL } from "../_components/legal-shell";
 
-const LAST_UPDATED = "18 June 2026";
+const LAST_UPDATED = "22 December 2026";
 
 export const metadata: Metadata = {
   title: "Privacy Policy · VAT Check EU",
@@ -25,6 +25,12 @@ export default function PrivacyPolicyPage() {
             <strong>VAT numbers you look up.</strong> The VAT numbers you enter are sent to the
             European Commission&rsquo;s VIES service to be validated. We do not require these to be
             tied to your identity.
+          </li>
+          <li>
+            <strong>Your own VAT number, if you add it.</strong> You can save your own VAT number in
+            Settings to receive an official consultation number as proof of a check. It is stored on
+            your device and sent to VIES together with each number you look up. We do not keep a copy,
+            and you can remove it at any time.
           </li>
           <li>
             <strong>Lookup history.</strong> Your history of validated VAT numbers is stored locally
