@@ -73,9 +73,9 @@ export function buildCheckRecordHtml({ checkedAt, labels, language, record, requ
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  @page { margin: 56px 48px; }
+  @page { margin: 0; }
   * { box-sizing: border-box; }
-  body { margin: 0; color: #0F1A2E; font: 14px/1.5 -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif; }
+  body { margin: 0; padding: 56px 48px; color: #0F1A2E; font: 14px/1.5 -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif; }
   header { border-top: 4px solid #1E3FBA; padding-top: 20px; }
   h1 { margin: 0 0 28px; font-size: 15px; font-weight: 600; color: #4C5870; }
   .head { display: table; width: 100%; margin-bottom: 28px; }

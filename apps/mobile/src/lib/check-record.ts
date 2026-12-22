@@ -20,8 +20,14 @@ type ExportOptions = {
 /** Printing to a file needs the native modules, so the web preview has no export. */
 export const canExportCheckRecord = Platform.OS === 'ios' || Platform.OS === 'android';
 
+/** A4 in points. The printer defaults to US Letter. */
+const PAGE_SIZE = { height: 842, width: 595 };
+
 export async function exportCheckRecord(record: VatHistoryEntry, options: ExportOptions) {
-  const { uri } = await Print.printToFileAsync({ html: buildCheckRecordHtml({ record, ...options }) });
+  const { uri } = await Print.printToFileAsync({
+    ...PAGE_SIZE,
+    html: buildCheckRecordHtml({ record, ...options }),
+  });
 
   // The printer names files with a random id; people file these by name.
   const target = new File(Paths.cache, getCheckRecordFileName(record));
