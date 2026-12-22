@@ -25,9 +25,14 @@ const DEFAULT_ENTITLEMENT_ID = 'VAT Check EU Pro';
 // EXPO_PUBLIC_RC_API_KEY or a platform-specific key via EAS env vars.
 const DEV_FALLBACK_REVENUECAT_API_KEY = 'test_KfMSbKlPDulqUOlBuYevyPaQYaY';
 
+/** Translated by the screens; the raw SDK detail only goes to the dev console. */
+export type BillingErrorCode = 'OFFLINE' | 'PURCHASES_UNAVAILABLE' | 'RESTORE_FAILED';
+
+export type RestoreOutcome = 'cancelled' | 'failed' | 'nothing_found' | 'restored';
+
 type BillingContextValue = {
   activeEntitlement: PurchasesEntitlementInfo | null;
-  billingError: string | null;
+  billingError: BillingErrorCode | null;
   canLookup: boolean;
   customerInfo: CustomerInfo | null;
   currentOffering: PurchasesOffering | null;
@@ -41,7 +46,7 @@ type BillingContextValue = {
   openCustomerCenter: () => Promise<boolean>;
   presentPaywall: () => Promise<boolean>;
   remainingFreeLookups: number;
-  restorePurchases: () => Promise<boolean>;
+  restorePurchases: () => Promise<RestoreOutcome>;
   recordLookup: () => void;
 };
 
@@ -94,20 +99,28 @@ function getPreferredLocaleOverride() {
   return getLocales()[0]?.languageTag ?? null;
 }
 
-function getPurchaseErrorMessage(error: unknown) {
-  if (!error || typeof error !== 'object') {
-    return 'Purchases are unavailable right now.';
+function logBillingIssue(detail: unknown) {
+  if (__DEV__) {
+    console.warn('[billing]', detail);
   }
+}
 
-  const purchasesError = error as Partial<PurchasesError>;
+/** Null means the user backed out themselves, which is not an error. */
+function getBillingErrorCode(
+  error: unknown,
+  fallback: BillingErrorCode = 'PURCHASES_UNAVAILABLE',
+): BillingErrorCode | null {
+  const code = error && typeof error === 'object' ? (error as Partial<PurchasesError>).code : undefined;
 
-  if (purchasesError.code === Purchases.PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR) {
-    return null;
+  switch (code) {
+    case Purchases.PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR:
+      return null;
+    case Purchases.PURCHASES_ERROR_CODE.NETWORK_ERROR:
+    case Purchases.PURCHASES_ERROR_CODE.OFFLINE_CONNECTION_ERROR:
+      return 'OFFLINE';
+    default:
+      return fallback;
   }
-
-  return typeof purchasesError.message === 'string' && purchasesError.message.trim()
-    ? purchasesError.message
-    : 'Purchases are unavailable right now.';
 }
 
 function hasEntitlement(customerInfo: CustomerInfo | null) {
@@ -121,7 +134,7 @@ function normalizeFreeLookupCount(value: unknown) {
 }
 
 export function BillingProvider({ children }: PropsWithChildren) {
-  const [billingError, setBillingError] = useState<string | null>(null);
+  const [billingError, setBillingError] = useState<BillingErrorCode | null>(null);
   const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null);
   const [currentOffering, setCurrentOffering] = useState<PurchasesOffering | null>(null);
   const [freeLookupsUsed, setFreeLookupsUsed] = useState(0);
@@ -136,19 +149,30 @@ export function BillingProvider({ children }: PropsWithChildren) {
     await AsyncStorage.setItem(FREE_LOOKUP_STORAGE_KEY, JSON.stringify(nextCount));
   });
 
-  const refreshRevenueCatState = useEffectEvent(async () => {
-    const [nextCustomerInfo, nextOfferings] = await Promise.all([
-      Purchases.getCustomerInfo(),
-      Purchases.getOfferings(),
-    ]);
+  // Customer info and offerings are deliberately fetched apart. The entitlement
+  // decides whether a paying customer gets in, the offering only decides what
+  // the paywall shows — so a failed offerings request must never take a good
+  // customer info response down with it and lock a subscriber out.
+  const refreshCustomerInfo = useEffectEvent(async () => {
+    const nextCustomerInfo = await Purchases.getCustomerInfo();
 
     setCustomerInfo(nextCustomerInfo);
-    setCurrentOffering(nextOfferings.current);
 
-    return {
-      customerInfo: nextCustomerInfo,
-      currentOffering: nextOfferings.current,
-    };
+    return nextCustomerInfo;
+  });
+
+  const refreshOffering = useEffectEvent(async () => {
+    try {
+      const { current } = await Purchases.getOfferings();
+
+      setCurrentOffering(current);
+
+      return current;
+    } catch (error) {
+      logBillingIssue(error);
+
+      return null;
+    }
   });
 
   const initializeBillingOnDemand = useEffectEvent(async () => {
@@ -156,12 +180,14 @@ export function BillingProvider({ children }: PropsWithChildren) {
     const isNativeBillingSupported = Platform.OS === 'ios' || Platform.OS === 'android';
 
     if (!isNativeBillingSupported || !apiKey) {
-      setBillingError('Purchases are unavailable on this platform.');
+      logBillingIssue('Purchases are unavailable on this platform.');
+      setBillingError('PURCHASES_UNAVAILABLE');
       return false;
     }
 
     if (!hasRequiredRevenueCatNativeModules()) {
-      setBillingError(getMissingNativeModulesMessage());
+      logBillingIssue(getMissingNativeModulesMessage());
+      setBillingError('PURCHASES_UNAVAILABLE');
       return false;
     }
 
@@ -178,12 +204,11 @@ export function BillingProvider({ children }: PropsWithChildren) {
       setIsConfigured(true);
       setBillingError(null);
 
-      await refreshRevenueCatState();
-
       return true;
     } catch (error) {
+      logBillingIssue(error);
       setIsConfigured(false);
-      setBillingError(getPurchaseErrorMessage(error));
+      setBillingError(getBillingErrorCode(error));
       return false;
     }
   });
@@ -228,8 +253,8 @@ export function BillingProvider({ children }: PropsWithChildren) {
     }
 
     if (!hasRequiredRevenueCatNativeModules()) {
+      logBillingIssue(getMissingNativeModulesMessage());
       setIsConfigured(false);
-      setBillingError(getMissingNativeModulesMessage());
       setSubscriptionReady(true);
       return;
     }
@@ -259,34 +284,23 @@ export function BillingProvider({ children }: PropsWithChildren) {
         }
 
         setIsConfigured(true);
-        setBillingError(null);
 
+        // Not awaited: the lookup button only needs to know the entitlement.
+        void refreshOffering();
+
+        // Failures while starting up stay quiet. Nobody asked for a purchase
+        // yet, and opening the paywall re-checks the entitlement anyway.
         try {
-          const [nextCustomerInfo, nextOfferings] = await Promise.all([
-            Purchases.getCustomerInfo(),
-            Purchases.getOfferings(),
-          ]);
-
-          if (!active) {
-            return;
-          }
-
-          setCustomerInfo(nextCustomerInfo);
-          setCurrentOffering(nextOfferings.current);
+          await refreshCustomerInfo();
         } catch (error) {
-          if (!active) {
-            return;
-          }
-
-          setBillingError(getPurchaseErrorMessage(error));
+          logBillingIssue(error);
         }
       } catch (error) {
-        if (!active) {
-          return;
-        }
+        logBillingIssue(error);
 
-        setIsConfigured(false);
-        setBillingError(getPurchaseErrorMessage(error));
+        if (active) {
+          setIsConfigured(false);
+        }
       } finally {
         if (active) {
           setSubscriptionReady(true);
@@ -342,16 +356,8 @@ export function BillingProvider({ children }: PropsWithChildren) {
     setBillingError(null);
 
     try {
-      let offeringToPresent = currentOffering;
-
-      if (!offeringToPresent) {
-        try {
-          const refreshedState = await refreshRevenueCatState();
-          offeringToPresent = refreshedState.currentOffering;
-        } catch {
-          // The paywall can still attempt to resolve the current offering from RevenueCat.
-        }
-      }
+      // Without an offering the paywall still tries to resolve the current one itself.
+      const offeringToPresent = currentOffering ?? (await refreshOffering());
 
       const paywallResult = await RevenueCatUI.presentPaywallIfNeeded({
         ...(offeringToPresent ? { offering: offeringToPresent } : {}),
@@ -363,31 +369,27 @@ export function BillingProvider({ children }: PropsWithChildren) {
         },
       });
 
-      const refreshedState = await refreshRevenueCatState();
-
-      if (paywallResult === PAYWALL_RESULT.NOT_PRESENTED && !hasEntitlement(refreshedState.customerInfo)) {
-        setBillingError('Paywall was not presented. Make sure RevenueCat has a current offering and paywall configured.');
+      if (paywallResult === PAYWALL_RESULT.CANCELLED) {
         return false;
       }
 
-      switch (paywallResult) {
-        case PAYWALL_RESULT.PURCHASED:
-        case PAYWALL_RESULT.RESTORED:
-        case PAYWALL_RESULT.NOT_PRESENTED:
-          return hasEntitlement(refreshedState.customerInfo);
-        case PAYWALL_RESULT.CANCELLED:
-          return false;
-        case PAYWALL_RESULT.ERROR:
-        default:
-          setBillingError('Unable to open the paywall right now.');
-          return false;
+      if (paywallResult === PAYWALL_RESULT.ERROR) {
+        setBillingError('PURCHASES_UNAVAILABLE');
+        return false;
       }
-    } catch (error) {
-      const message = getPurchaseErrorMessage(error);
 
-      if (message) {
-        setBillingError(message);
+      // PURCHASED, RESTORED, or NOT_PRESENTED because the entitlement is active.
+      const isEntitled = hasEntitlement(await refreshCustomerInfo());
+
+      if (!isEntitled && paywallResult === PAYWALL_RESULT.NOT_PRESENTED) {
+        logBillingIssue('Paywall was not presented. Check the current offering and paywall in RevenueCat.');
+        setBillingError('PURCHASES_UNAVAILABLE');
       }
+
+      return isEntitled;
+    } catch (error) {
+      logBillingIssue(error);
+      setBillingError(getBillingErrorCode(error));
 
       return false;
     } finally {
@@ -396,8 +398,7 @@ export function BillingProvider({ children }: PropsWithChildren) {
   });
 
   const openCustomerCenter = useEffectEvent(async () => {
-    if (!isConfigured) {
-      setBillingError('Purchases are not configured in this build yet.');
+    if (!isConfigured && !(await initializeBillingOnDemand())) {
       return false;
     }
 
@@ -410,52 +411,50 @@ export function BillingProvider({ children }: PropsWithChildren) {
             setCustomerInfo(restoredCustomerInfo);
           },
           onRestoreFailed: ({ error }) => {
-            setBillingError(error.message);
+            logBillingIssue(error);
+            setBillingError(getBillingErrorCode(error, 'RESTORE_FAILED'));
           },
         },
       });
 
-      await refreshRevenueCatState();
+      await refreshCustomerInfo();
       return true;
     } catch (error) {
+      logBillingIssue(error);
+
       if (customerInfo?.managementURL) {
         await Linking.openURL(customerInfo.managementURL);
         return true;
       }
 
-      const message = getPurchaseErrorMessage(error) ?? 'Unable to open subscription management right now.';
-
-      if (message) {
-        setBillingError(message);
-      }
+      setBillingError(getBillingErrorCode(error));
 
       return false;
     }
   });
 
-  const restorePurchases = useEffectEvent(async () => {
-    if (!isConfigured) {
-      setBillingError('Purchases are not configured in this build yet.');
-      return false;
-    }
-
+  const restorePurchases = useEffectEvent(async (): Promise<RestoreOutcome> => {
     setIsRestorePending(true);
     setBillingError(null);
 
     try {
+      if (!isConfigured && !(await initializeBillingOnDemand())) {
+        return 'failed';
+      }
+
       const restoredCustomerInfo = await Purchases.restorePurchases();
 
       setCustomerInfo(restoredCustomerInfo);
-      await refreshRevenueCatState();
-      return hasEntitlement(restoredCustomerInfo);
+
+      return hasEntitlement(restoredCustomerInfo) ? 'restored' : 'nothing_found';
     } catch (error) {
-      const message = getPurchaseErrorMessage(error);
+      logBillingIssue(error);
 
-      if (message) {
-        setBillingError(message);
-      }
+      const errorCode = getBillingErrorCode(error, 'RESTORE_FAILED');
 
-      return false;
+      setBillingError(errorCode);
+
+      return errorCode ? 'failed' : 'cancelled';
     } finally {
       setIsRestorePending(false);
     }

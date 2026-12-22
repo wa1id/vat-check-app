@@ -34,6 +34,9 @@ export type VatLookupApiErrorCode =
   | 'TIMEOUT'
   | 'UPSTREAM_ERROR';
 
+/** Everything a lookup can fail with on the device, including never reaching the API. */
+export type VatLookupErrorCode = VatLookupApiErrorCode | 'NETWORK_ERROR';
+
 export type VatLookupApiResponse =
   | {
       ok: true;

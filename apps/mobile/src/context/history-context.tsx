@@ -17,7 +17,8 @@ const STORAGE_KEY = 'vat-check-eu.history.v1';
 const MAX_ENTRIES = 200;
 
 type HistoryContextValue = {
-  addEntry: (result: VatLookupResult) => void;
+  /** Saves a check and returns the stored record, including when it ran. */
+  addEntry: (result: VatLookupResult) => VatHistoryEntry;
   clearHistory: () => Promise<void>;
   entries: VatHistoryEntry[];
   isHydrated: boolean;
@@ -63,9 +64,10 @@ export function HistoryProvider({ children }: PropsWithChildren) {
   }, []);
 
   const addEntry = useEffectEvent((result: VatLookupResult) => {
+    const nextEntry = createHistoryEntry(result);
+
     startTransition(() => {
       setEntries((currentEntries) => {
-        const nextEntry = createHistoryEntry(result);
         // Re-checking a number appends a new record instead of replacing the
         // previous one: each check is evidence of what VIES said at that time.
         const nextEntries = [nextEntry, ...currentEntries].slice(0, MAX_ENTRIES);
@@ -74,6 +76,8 @@ export function HistoryProvider({ children }: PropsWithChildren) {
         return nextEntries;
       });
     });
+
+    return nextEntry;
   });
 
   async function clearHistory() {

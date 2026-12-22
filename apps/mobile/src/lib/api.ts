@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 
-import type { VatLookupApiErrorCode, VatLookupApiResponse, VatLookupRequest } from '@vat-check/shared';
+import type { VatLookupApiResponse, VatLookupErrorCode, VatLookupRequest } from '@vat-check/shared';
 
 function trimTrailingSlash(value: string) {
   return value.replace(/\/+$/, '');
@@ -23,7 +23,7 @@ function inferLocalApiBaseUrl() {
 }
 
 export class VatApiError extends Error {
-  constructor(readonly code: VatLookupApiErrorCode, message: string) {
+  constructor(readonly code: VatLookupErrorCode, message: string) {
     super(message);
     this.name = 'VatApiError';
   }
@@ -31,7 +31,7 @@ export class VatApiError extends Error {
 
 // VIES member states go down and throttle constantly, so a single quiet retry
 // turns most transient blips into a normal-looking lookup.
-const AUTO_RETRY_CODES = new Set<VatLookupApiErrorCode>([
+const AUTO_RETRY_CODES = new Set<VatLookupErrorCode>([
   'GLOBAL_MAX_CONCURRENT_REQ',
   'MS_MAX_CONCURRENT_REQ',
   'MS_UNAVAILABLE',
@@ -40,16 +40,21 @@ const AUTO_RETRY_CODES = new Set<VatLookupApiErrorCode>([
 
 // TIMEOUT already burned the upstream 10s budget, so it is offered as a manual
 // retry instead of silently doubling the wait.
-const MANUAL_RETRY_CODES = new Set<VatLookupApiErrorCode>([
+const MANUAL_RETRY_CODES = new Set<VatLookupErrorCode>([
   ...AUTO_RETRY_CODES,
+  'NETWORK_ERROR',
   'TIMEOUT',
   'UPSTREAM_ERROR',
 ]);
 
 const AUTO_RETRY_DELAY_MS = 1000;
 
+// Longer than the API's own VIES timeout, so this only fires when the
+// connection itself has stalled and the platform would hang for a minute.
+const REQUEST_TIMEOUT_MS = 25000;
+
 /** Whether the lookup is worth offering a "try again" affordance for. */
-export function isRetryableErrorCode(code: VatLookupApiErrorCode) {
+export function isRetryableErrorCode(code: VatLookupErrorCode) {
   return MANUAL_RETRY_CODES.has(code);
 }
 
@@ -64,13 +69,28 @@ export function getApiBaseUrl() {
 }
 
 async function requestLookup(request: VatLookupRequest) {
-  const response = await fetch(`${getApiBaseUrl()}/api/vat/lookup`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(request),
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let response: Response;
+
+  try {
+    response = await fetch(`${getApiBaseUrl()}/api/vat/lookup`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(request),
+      signal: controller.signal,
+    });
+  } catch {
+    // fetch only rejects when no response arrived at all, so this is the
+    // user's connection rather than anything VIES did.
+    throw controller.signal.aborted
+      ? new VatApiError('TIMEOUT', 'The request timed out')
+      : new VatApiError('NETWORK_ERROR', 'The API could not be reached');
+  } finally {
+    clearTimeout(timeout);
+  }
 
   let payload: VatLookupApiResponse;
 

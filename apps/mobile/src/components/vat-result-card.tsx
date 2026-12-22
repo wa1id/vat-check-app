@@ -1,7 +1,7 @@
 import { Share, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { splitAddressLines, type VatLookupResult } from '@vat-check/shared';
+import { splitAddressLines, type VatHistoryEntry } from '@vat-check/shared';
 
 import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
@@ -12,28 +12,31 @@ import { useTheme } from '@/hooks/use-theme';
 
 type VatResultCardProps = {
   addressLabel: string;
+  checkedAtLabel: string;
   companyLabel: string;
   emptyValueLabel: string;
   invalidLabel: string;
-  requestDateLabel: string;
-  result: VatLookupResult;
+  result: VatHistoryEntry;
+  /** Set when showing a stored record, so an old verdict never reads as a fresh one. */
+  savedLabel?: string;
   shareLabel: string;
   sourceLabel: string;
   validLabel: string;
-  formatDate: (value: string) => string;
+  formatDateTime: (value: string) => string;
 };
 
 export function VatResultCard({
   addressLabel,
+  checkedAtLabel,
   companyLabel,
   emptyValueLabel,
   invalidLabel,
-  requestDateLabel,
   result,
+  savedLabel,
   shareLabel,
   sourceLabel,
   validLabel,
-  formatDate,
+  formatDateTime,
 }: VatResultCardProps) {
   const theme = useTheme();
   const accentColor = result.valid ? theme.success : theme.danger;
@@ -45,6 +48,7 @@ export function VatResultCard({
       `${result.formattedVatNumber} — ${statusLabel}`,
       result.companyName ? `${companyLabel}: ${result.companyName}` : null,
       addressLines.length ? `${addressLabel}: ${addressLines.join(', ')}` : null,
+      `${checkedAtLabel}: ${formatDateTime(result.lookedUpAt)}`,
       `${sourceLabel}: EU VIES`,
     ].filter(Boolean);
 
@@ -60,7 +64,7 @@ export function VatResultCard({
         <View style={styles.header}>
           <View style={styles.headerCopy}>
             <ThemedText type="caption" themeColor="textTertiary">
-              {sourceLabel} · EU VIES
+              {savedLabel ?? sourceLabel} · EU VIES
             </ThemedText>
             <ThemedText
               adjustsFontSizeToFit
@@ -93,10 +97,10 @@ export function VatResultCard({
           <View style={styles.metaRow}>
             <View style={styles.metaItem}>
               <ThemedText type="caption" themeColor="textTertiary">
-                {requestDateLabel}
+                {checkedAtLabel}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                {formatDate(result.requestDate)}
+                {formatDateTime(result.lookedUpAt)}
               </ThemedText>
             </View>
             <PressableScale

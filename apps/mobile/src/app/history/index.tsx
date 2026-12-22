@@ -116,12 +116,8 @@ export default function HistoryScreen() {
                       lastCheckedLabel={t.lastCheckedLabel}
                       onPress={() =>
                         router.push({
-                          pathname: '/',
-                          params: {
-                            countryCode: entry.countryCode,
-                            lookupToken: String(Date.now()),
-                            vatNumber: entry.formattedVatNumber,
-                          },
+                          pathname: '/history/[checkedAt]',
+                          params: { checkedAt: entry.lookedUpAt },
                         })
                       }
                       validLabel={t.validLabel}

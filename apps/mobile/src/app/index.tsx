@@ -13,7 +13,13 @@ import {
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { formatVatNumber, getCountryName, getVatExampleBody, isEuCountryCode } from '@vat-check/shared';
+import {
+  formatVatNumber,
+  getCountryName,
+  getVatExampleBody,
+  isEuCountryCode,
+  type VatHistoryEntry,
+} from '@vat-check/shared';
 
 import { CountryPicker } from '@/components/country-picker';
 import { HistoryRow } from '@/components/history-card';
@@ -64,6 +70,7 @@ export default function LookupScreen() {
   const params = useLocalSearchParams<LookupParams>();
   const theme = useTheme();
   const {
+    billingError,
     canLookup,
     hasActiveSubscription,
     isHydrated,
@@ -74,13 +81,16 @@ export default function LookupScreen() {
     remainingFreeLookups,
   } = useBilling();
   const { addEntry, entries } = useHistory();
-  const { billing, formatDate, formatDateTime, formatFreeLookupsLeft, regionCode, t, translateError } = useI18n();
+  const { billing, formatDateTime, formatFreeLookupsLeft, regionCode, t, translateError } = useI18n();
 
   const [countryCode, setCountryCode] = useState(() => getCountryCodeForRegion(regionCode));
   const [lookupInput, setLookupInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [result, setResult] = useState<Awaited<ReturnType<typeof lookupVat>> | null>(null);
+  const [result, setResult] = useState<VatHistoryEntry | null>(null);
+  const [isSavedResult, setIsSavedResult] = useState(false);
+  // Billing errors can also come from Settings; only repeat the ones caused here.
+  const [showBillingError, setShowBillingError] = useState(false);
   const [focused, setFocused] = useState(false);
   const [lastAttempt, setLastAttempt] = useState<{ countryCode: string; lookupValue: string } | null>(null);
   const [canRetry, setCanRetry] = useState(false);
@@ -90,6 +100,16 @@ export default function LookupScreen() {
     ? billing.unlimitedAccessLabel
     : formatFreeLookupsLeft(remainingFreeLookups);
   const busy = loading || isPurchasePending || isRestorePending;
+
+  const openPaywall = useEffectEvent(async () => {
+    setShowBillingError(false);
+
+    const unlocked = await presentPaywall();
+
+    setShowBillingError(!unlocked);
+
+    return unlocked;
+  });
 
   const runLookup = useEffectEvent(async (nextCountryCode?: string, nextLookupInput?: string) => {
     const lookupValue = nextLookupInput ?? lookupInput;
@@ -102,7 +122,7 @@ export default function LookupScreen() {
       setErrorMessage(null);
       setCanRetry(false);
 
-      if (!(await presentPaywall())) {
+      if (!(await openPaywall())) {
         return;
       }
     }
@@ -110,6 +130,7 @@ export default function LookupScreen() {
     Keyboard.dismiss();
     setLoading(true);
     setErrorMessage(null);
+    setShowBillingError(false);
     setCanRetry(false);
     setLastAttempt({ countryCode: effectiveCountryCode, lookupValue });
 
@@ -119,8 +140,8 @@ export default function LookupScreen() {
         vatNumber: compactLookupInput(lookupValue),
       });
 
-      setResult(lookupResult);
-      addEntry(lookupResult);
+      setResult(addEntry(lookupResult));
+      setIsSavedResult(false);
 
       if (!hasActiveSubscription) {
         recordLookup();
@@ -169,7 +190,7 @@ export default function LookupScreen() {
   }, [isHydrated, params.countryCode, params.lookupToken, params.vatNumber]);
 
   const handlePurchase = useEffectEvent(async () => {
-    if (!(await presentPaywall())) {
+    if (!(await openPaywall())) {
       return;
     }
 
@@ -200,15 +221,22 @@ export default function LookupScreen() {
     setCountryCode(nextCountryCode);
   }
 
-  function handleRecentPress(entryCountryCode: string, entryVatNumber: string) {
-    const body = createPrefilledInput(entryCountryCode, entryVatNumber);
-
-    setCountryCode(entryCountryCode);
-    setLookupInput(body);
-    void runLookup(entryCountryCode, body);
+  // Shows what was saved instead of asking VIES again: it works offline, never
+  // spends a free lookup, and the filled-in form is one tap from a fresh check.
+  function handleRecentPress(entry: VatHistoryEntry) {
+    Keyboard.dismiss();
+    setCountryCode(entry.countryCode);
+    setLookupInput(createPrefilledInput(entry.countryCode, entry.formattedVatNumber));
+    setErrorMessage(null);
+    setShowBillingError(false);
+    setCanRetry(false);
+    setResult(entry);
+    setIsSavedResult(true);
   }
 
   const locked = isHydrated && !canLookup;
+  const alertMessage =
+    errorMessage ?? (showBillingError && billingError ? billing.billingErrors[billingError] : null);
   const buttonLabel = loading
     ? t.lookupButtonLoading
     : isPurchasePending
@@ -309,13 +337,13 @@ export default function LookupScreen() {
               </PressableScale>
             </View>
 
-            {errorMessage ? (
+            {alertMessage ? (
               <Animated.View entering={FadeIn.duration(220)}>
                 <View style={[styles.alert, { borderLeftColor: theme.danger }]}>
                   <Icon name="alert-triangle" size={16} themeColor="danger" />
                   <View style={styles.alertCopy}>
-                    <ThemedText style={[styles.alertText, { color: theme.danger }]}>{errorMessage}</ThemedText>
-                    {canRetry && lastAttempt ? (
+                    <ThemedText style={[styles.alertText, { color: theme.danger }]}>{alertMessage}</ThemedText>
+                    {errorMessage && canRetry && lastAttempt ? (
                       <PressableScale
                         accessibilityRole="button"
                         disabled={busy}
@@ -336,12 +364,13 @@ export default function LookupScreen() {
             {result ? (
               <VatResultCard
                 addressLabel={t.addressLabel}
+                checkedAtLabel={t.lastCheckedLabel}
                 companyLabel={t.companyLabel}
                 emptyValueLabel={t.emptyValueLabel}
-                formatDate={formatDate}
+                formatDateTime={formatDateTime}
                 invalidLabel={t.invalidLabel}
-                requestDateLabel={t.requestDateLabel}
                 result={result}
+                savedLabel={isSavedResult ? t.savedResultLabel : undefined}
                 shareLabel={t.shareLabel}
                 sourceLabel={t.sourceLabel}
                 validLabel={t.validLabel}
@@ -363,7 +392,7 @@ export default function LookupScreen() {
                         lastCheckedLabel={t.lastCheckedLabel}
                         showDate={false}
                         validLabel={t.validLabel}
-                        onPress={() => handleRecentPress(entry.countryCode, entry.formattedVatNumber)}
+                        onPress={() => handleRecentPress(entry)}
                       />
                     </View>
                   ))}
