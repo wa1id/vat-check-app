@@ -1,13 +1,16 @@
 import { useLocales } from 'expo-localization';
 import { Platform } from 'react-native';
 
-import type { VatLookupApiErrorCode } from '@vat-check/shared';
+import type { VatLookupErrorCode } from '@vat-check/shared';
+
+import type { BillingErrorCode } from '@/context/billing-context';
 
 const isAndroidStore = Platform.OS === 'android';
 
 type SupportedLanguage = 'de' | 'en' | 'es' | 'fr' | 'it' | 'nl' | 'pt';
 
 type BillingTranslationSet = {
+  billingErrors: Record<BillingErrorCode, string>;
   billingTitle: string;
   billingSubtitle: string;
   freeLookupsIncludedLabel: string;
@@ -47,6 +50,8 @@ type SettingsTranslationSet = {
   manageButton: string;
   restoreButton: string;
   restoringLabel: string;
+  restoreSuccessLabel: string;
+  restoreNothingLabel: string;
   supportSectionLabel: string;
   privacyLabel: string;
   termsLabel: string;
@@ -87,13 +92,14 @@ type TranslationSet = {
   requestDateLabel: string;
   rerunLabel: string;
   resultTitle: string;
+  savedResultLabel: string;
   retryLabel: string;
   shareLabel: string;
   sourceLabel: string;
   validLabel: string;
   vatHint: string;
   vatLabel: string;
-  errors: Record<VatLookupApiErrorCode, string>;
+  errors: Record<VatLookupErrorCode, string>;
 };
 
 const translations: Record<SupportedLanguage, TranslationSet> = {
@@ -108,6 +114,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     lookupButton: 'Check VAT',
     lookupButtonLoading: 'Checking...',
     resultTitle: 'Latest result',
+    savedResultLabel: 'Saved result',
     validLabel: 'Valid',
     invalidLabel: 'Invalid',
     companyLabel: 'Company',
@@ -118,7 +125,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     noticeTitle: 'Service note',
     noticeBody: 'VIES data comes from EU member states. Availability and returned company details can vary by country.',
     historyTitle: 'Recent lookups',
-    historySubtitle: 'Saved on this device for quick reruns.',
+    historySubtitle: 'Every check is saved on this device.',
     historySearchPlaceholder: 'Search by VAT, company, or country',
     historyEmptyLabel: 'No saved lookups yet.',
     historyEmptyHint: 'Run a lookup and it will appear here automatically.',
@@ -131,7 +138,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
       'This deletes all {count} saved lookups on this device. This cannot be undone.',
     cancelLabel: 'Cancel',
     lastCheckedLabel: 'Checked',
-    rerunLabel: 'Run again',
+    rerunLabel: 'Check again',
     retryLabel: 'Try again',
     shareLabel: 'Share',
     closeLabel: 'Close',
@@ -144,6 +151,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
       MS_UNAVAILABLE: 'The requested member state is temporarily unavailable.',
       TIMEOUT: 'The request timed out. Please try again.',
       UPSTREAM_ERROR: 'The service returned an unexpected response.',
+      NETWORK_ERROR: 'No connection. Check your internet and try again.',
     },
   },
   nl: {
@@ -157,6 +165,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     lookupButton: 'Controleer btw',
     lookupButtonLoading: 'Bezig met controleren...',
     resultTitle: 'Laatste resultaat',
+    savedResultLabel: 'Opgeslagen resultaat',
     validLabel: 'Geldig',
     invalidLabel: 'Ongeldig',
     companyLabel: 'Bedrijf',
@@ -167,7 +176,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     noticeTitle: 'Servicemelding',
     noticeBody: 'VIES-gegevens komen van EU-lidstaten. Beschikbaarheid en bedrijfsgegevens kunnen per land verschillen.',
     historyTitle: 'Recente controles',
-    historySubtitle: 'Op dit apparaat opgeslagen voor snelle herhaling.',
+    historySubtitle: 'Elke controle wordt op dit apparaat bewaard.',
     historySearchPlaceholder: 'Zoek op btw, bedrijf of land',
     historyEmptyLabel: 'Nog geen opgeslagen controles.',
     historyEmptyHint: 'Voer een controle uit en deze verschijnt hier automatisch.',
@@ -180,7 +189,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
       'Hiermee verwijder je alle {count} opgeslagen controles op dit apparaat. Dit kan niet ongedaan worden gemaakt.',
     cancelLabel: 'Annuleren',
     lastCheckedLabel: 'Gecontroleerd',
-    rerunLabel: 'Opnieuw uitvoeren',
+    rerunLabel: 'Opnieuw controleren',
     retryLabel: 'Opnieuw proberen',
     shareLabel: 'Delen',
     closeLabel: 'Sluiten',
@@ -193,6 +202,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
       MS_UNAVAILABLE: 'De gevraagde lidstaat is tijdelijk niet beschikbaar.',
       TIMEOUT: 'De aanvraag duurde te lang. Probeer opnieuw.',
       UPSTREAM_ERROR: 'De service gaf een onverwacht antwoord terug.',
+      NETWORK_ERROR: 'Geen verbinding. Controleer je internet en probeer het opnieuw.',
     },
   },
   de: {
@@ -206,6 +216,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     lookupButton: 'USt-IdNr. prüfen',
     lookupButtonLoading: 'Wird geprüft...',
     resultTitle: 'Letztes Ergebnis',
+    savedResultLabel: 'Gespeichertes Ergebnis',
     validLabel: 'Gültig',
     invalidLabel: 'Ungültig',
     companyLabel: 'Unternehmen',
@@ -216,7 +227,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     noticeTitle: 'Servicehinweis',
     noticeBody: 'VIES-Daten stammen von EU-Mitgliedstaaten. Verfügbarkeit und Firmendetails können je Land variieren.',
     historyTitle: 'Letzte Abfragen',
-    historySubtitle: 'Auf diesem Gerät für schnelle Wiederholungen gespeichert.',
+    historySubtitle: 'Jede Prüfung wird auf diesem Gerät gespeichert.',
     historySearchPlaceholder: 'Nach USt-IdNr., Firma oder Land suchen',
     historyEmptyLabel: 'Noch keine gespeicherten Abfragen.',
     historyEmptyHint: 'Führen Sie eine Prüfung aus, dann erscheint sie hier automatisch.',
@@ -242,6 +253,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
       MS_UNAVAILABLE: 'Der angefragte Mitgliedstaat ist vorübergehend nicht verfügbar.',
       TIMEOUT: 'Die Anfrage hat zu lange gedauert. Bitte erneut versuchen.',
       UPSTREAM_ERROR: 'Der Dienst hat unerwartet geantwortet.',
+      NETWORK_ERROR: 'Keine Verbindung. Prüfen Sie Ihr Internet und versuchen Sie es erneut.',
     },
   },
   fr: {
@@ -255,6 +267,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     lookupButton: 'Vérifier la TVA',
     lookupButtonLoading: 'Vérification...',
     resultTitle: 'Dernier résultat',
+    savedResultLabel: 'Résultat enregistré',
     validLabel: 'Valide',
     invalidLabel: 'Invalide',
     companyLabel: 'Entreprise',
@@ -265,7 +278,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     noticeTitle: 'Note de service',
     noticeBody: 'Les données VIES proviennent des États membres de l’UE. La disponibilité et les détails peuvent varier selon le pays.',
     historyTitle: 'Recherches récentes',
-    historySubtitle: 'Enregistrées sur cet appareil pour des relances rapides.',
+    historySubtitle: 'Chaque vérification est enregistrée sur cet appareil.',
     historySearchPlaceholder: 'Rechercher par TVA, entreprise ou pays',
     historyEmptyLabel: 'Aucune recherche enregistrée pour le moment.',
     historyEmptyHint: 'Lancez une vérification et elle apparaîtra ici automatiquement.',
@@ -278,7 +291,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
       'Cela supprime les {count} recherches enregistrées sur cet appareil. Cette action est irréversible.',
     cancelLabel: 'Annuler',
     lastCheckedLabel: 'Vérifié le',
-    rerunLabel: 'Relancer',
+    rerunLabel: 'Vérifier à nouveau',
     retryLabel: 'Réessayer',
     shareLabel: 'Partager',
     closeLabel: 'Fermer',
@@ -291,6 +304,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
       MS_UNAVAILABLE: 'L’État membre demandé est temporairement indisponible.',
       TIMEOUT: 'La requête a expiré. Veuillez réessayer.',
       UPSTREAM_ERROR: 'Le service a retourné une réponse inattendue.',
+      NETWORK_ERROR: 'Pas de connexion. Vérifiez votre accès à Internet et réessayez.',
     },
   },
   es: {
@@ -304,6 +318,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     lookupButton: 'Comprobar IVA',
     lookupButtonLoading: 'Comprobando...',
     resultTitle: 'Último resultado',
+    savedResultLabel: 'Resultado guardado',
     validLabel: 'Válido',
     invalidLabel: 'No válido',
     companyLabel: 'Empresa',
@@ -314,7 +329,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     noticeTitle: 'Nota del servicio',
     noticeBody: 'Los datos de VIES proceden de los estados miembros de la UE. La disponibilidad y los detalles pueden variar por país.',
     historyTitle: 'Consultas recientes',
-    historySubtitle: 'Guardadas en este dispositivo para volver a ejecutarlas rápido.',
+    historySubtitle: 'Cada consulta se guarda en este dispositivo.',
     historySearchPlaceholder: 'Buscar por IVA, empresa o país',
     historyEmptyLabel: 'Todavía no hay consultas guardadas.',
     historyEmptyHint: 'Haz una consulta y aparecerá aquí automáticamente.',
@@ -327,7 +342,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
       'Esto elimina las {count} consultas guardadas en este dispositivo. No se puede deshacer.',
     cancelLabel: 'Cancelar',
     lastCheckedLabel: 'Consultado',
-    rerunLabel: 'Ejecutar de nuevo',
+    rerunLabel: 'Volver a comprobar',
     retryLabel: 'Reintentar',
     shareLabel: 'Compartir',
     closeLabel: 'Cerrar',
@@ -340,6 +355,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
       MS_UNAVAILABLE: 'El estado miembro solicitado no está disponible temporalmente.',
       TIMEOUT: 'La solicitud ha tardado demasiado. Inténtalo de nuevo.',
       UPSTREAM_ERROR: 'El servicio devolvió una respuesta inesperada.',
+      NETWORK_ERROR: 'Sin conexión. Comprueba tu acceso a internet e inténtalo de nuevo.',
     },
   },
   it: {
@@ -353,6 +369,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     lookupButton: 'Controlla IVA',
     lookupButtonLoading: 'Controllo in corso...',
     resultTitle: 'Ultimo risultato',
+    savedResultLabel: 'Risultato salvato',
     validLabel: 'Valida',
     invalidLabel: 'Non valida',
     companyLabel: 'Azienda',
@@ -363,7 +380,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     noticeTitle: 'Nota di servizio',
     noticeBody: 'I dati VIES provengono dagli stati membri dell’UE. Disponibilità e dettagli possono variare da paese a paese.',
     historyTitle: 'Ricerche recenti',
-    historySubtitle: 'Salvate su questo dispositivo per rieseguirle rapidamente.',
+    historySubtitle: 'Ogni verifica viene salvata su questo dispositivo.',
     historySearchPlaceholder: 'Cerca per IVA, azienda o paese',
     historyEmptyLabel: 'Nessuna ricerca salvata.',
     historyEmptyHint: 'Esegui una verifica e apparirà qui automaticamente.',
@@ -376,7 +393,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
       'Verranno eliminate tutte le {count} ricerche salvate su questo dispositivo. L’operazione non è reversibile.',
     cancelLabel: 'Annulla',
     lastCheckedLabel: 'Controllata',
-    rerunLabel: 'Esegui di nuovo',
+    rerunLabel: 'Verifica di nuovo',
     retryLabel: 'Riprova',
     shareLabel: 'Condividi',
     closeLabel: 'Chiudi',
@@ -389,6 +406,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
       MS_UNAVAILABLE: 'Lo stato membro richiesto è temporaneamente non disponibile.',
       TIMEOUT: 'La richiesta ha impiegato troppo tempo. Riprova.',
       UPSTREAM_ERROR: 'Il servizio ha restituito una risposta inattesa.',
+      NETWORK_ERROR: 'Nessuna connessione. Controlla la rete e riprova.',
     },
   },
   pt: {
@@ -402,6 +420,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     lookupButton: 'Validar IVA',
     lookupButtonLoading: 'A validar...',
     resultTitle: 'Último resultado',
+    savedResultLabel: 'Resultado guardado',
     validLabel: 'Válido',
     invalidLabel: 'Inválido',
     companyLabel: 'Empresa',
@@ -412,7 +431,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
     noticeTitle: 'Nota de serviço',
     noticeBody: 'Os dados VIES provêm dos estados membros da UE. A disponibilidade e os detalhes podem variar por país.',
     historyTitle: 'Consultas recentes',
-    historySubtitle: 'Guardadas neste dispositivo para nova execução rápida.',
+    historySubtitle: 'Cada consulta fica guardada neste dispositivo.',
     historySearchPlaceholder: 'Pesquisar por IVA, empresa ou país',
     historyEmptyLabel: 'Ainda não existem consultas guardadas.',
     historyEmptyHint: 'Execute uma consulta e ela aparecerá aqui automaticamente.',
@@ -425,7 +444,7 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
       'Isto elimina as {count} consultas guardadas neste dispositivo. Não é possível anular.',
     cancelLabel: 'Cancelar',
     lastCheckedLabel: 'Consultado',
-    rerunLabel: 'Executar novamente',
+    rerunLabel: 'Verificar novamente',
     retryLabel: 'Tentar novamente',
     shareLabel: 'Partilhar',
     closeLabel: 'Fechar',
@@ -438,12 +457,18 @@ const translations: Record<SupportedLanguage, TranslationSet> = {
       MS_UNAVAILABLE: 'O estado membro pedido está temporariamente indisponível.',
       TIMEOUT: 'O pedido demorou demasiado tempo. Tente novamente.',
       UPSTREAM_ERROR: 'O serviço devolveu uma resposta inesperada.',
+      NETWORK_ERROR: 'Sem ligação. Verifique a sua internet e tente novamente.',
     },
   },
 };
 
 const billingTranslations: Record<SupportedLanguage, BillingTranslationSet> = {
   en: {
+    billingErrors: {
+      OFFLINE: 'No connection. Check your internet and try again.',
+      PURCHASES_UNAVAILABLE: 'The store is not available right now. Please try again in a moment.',
+      RESTORE_FAILED: 'Your purchases could not be restored. Please try again.',
+    },
     billingTitle: 'Subscription',
     billingSubtitle: 'Use your two free lookups, then unlock unlimited VAT checks with the monthly plan.',
     freeLookupsIncludedLabel: '2 free lookups included before billing starts.',
@@ -465,6 +490,11 @@ const billingTranslations: Record<SupportedLanguage, BillingTranslationSet> = {
     unlimitedLookupsLabel: 'Unlimited VAT lookups',
   },
   nl: {
+    billingErrors: {
+      OFFLINE: 'Geen verbinding. Controleer je internet en probeer het opnieuw.',
+      PURCHASES_UNAVAILABLE: 'De store is nu niet beschikbaar. Probeer het zo opnieuw.',
+      RESTORE_FAILED: 'Je aankopen konden niet worden hersteld. Probeer het opnieuw.',
+    },
     billingTitle: 'Abonnement',
     billingSubtitle: 'Gebruik je twee gratis controles en ontgrendel daarna onbeperkte btw-controles met het maandplan.',
     freeLookupsIncludedLabel: '2 gratis controles inbegrepen voordat betaling start.',
@@ -486,6 +516,11 @@ const billingTranslations: Record<SupportedLanguage, BillingTranslationSet> = {
     unlimitedLookupsLabel: 'Onbeperkte btw-controles',
   },
   de: {
+    billingErrors: {
+      OFFLINE: 'Keine Verbindung. Prüfen Sie Ihr Internet und versuchen Sie es erneut.',
+      PURCHASES_UNAVAILABLE: 'Der Store ist gerade nicht verfügbar. Bitte versuchen Sie es gleich noch einmal.',
+      RESTORE_FAILED: 'Ihre Käufe konnten nicht wiederhergestellt werden. Bitte versuchen Sie es erneut.',
+    },
     billingTitle: 'Abonnement',
     billingSubtitle: 'Nutzen Sie zwei kostenlose Abfragen und schalten Sie danach unbegrenzte VAT-Prüfungen mit dem Monatsplan frei.',
     freeLookupsIncludedLabel: '2 kostenlose Abfragen vor dem Abo enthalten.',
@@ -507,6 +542,11 @@ const billingTranslations: Record<SupportedLanguage, BillingTranslationSet> = {
     unlimitedLookupsLabel: 'Unbegrenzte VAT-Prüfungen',
   },
   fr: {
+    billingErrors: {
+      OFFLINE: 'Pas de connexion. Vérifiez votre accès à Internet et réessayez.',
+      PURCHASES_UNAVAILABLE: 'La boutique est momentanément indisponible. Réessayez dans un instant.',
+      RESTORE_FAILED: 'Vos achats n’ont pas pu être restaurés. Veuillez réessayer.',
+    },
     billingTitle: 'Abonnement',
     billingSubtitle: 'Utilisez vos deux recherches gratuites puis débloquez les vérifications illimitées avec le forfait mensuel.',
     freeLookupsIncludedLabel: '2 recherches gratuites incluses avant paiement.',
@@ -528,6 +568,11 @@ const billingTranslations: Record<SupportedLanguage, BillingTranslationSet> = {
     unlimitedLookupsLabel: 'Recherches TVA illimitées',
   },
   es: {
+    billingErrors: {
+      OFFLINE: 'Sin conexión. Comprueba tu acceso a internet e inténtalo de nuevo.',
+      PURCHASES_UNAVAILABLE: 'La tienda no está disponible en este momento. Inténtalo de nuevo en un momento.',
+      RESTORE_FAILED: 'No se pudieron restaurar tus compras. Inténtalo de nuevo.',
+    },
     billingTitle: 'Suscripción',
     billingSubtitle: 'Usa tus dos consultas gratis y después desbloquea verificaciones ilimitadas con el plan mensual.',
     freeLookupsIncludedLabel: '2 consultas gratis incluidas antes del cobro.',
@@ -549,6 +594,11 @@ const billingTranslations: Record<SupportedLanguage, BillingTranslationSet> = {
     unlimitedLookupsLabel: 'Consultas IVA ilimitadas',
   },
   it: {
+    billingErrors: {
+      OFFLINE: 'Nessuna connessione. Controlla la rete e riprova.',
+      PURCHASES_UNAVAILABLE: 'Lo store non è al momento disponibile. Riprova tra poco.',
+      RESTORE_FAILED: 'Non è stato possibile ripristinare gli acquisti. Riprova.',
+    },
     billingTitle: 'Abbonamento',
     billingSubtitle: 'Usa le tue due ricerche gratuite, poi sblocca verifiche illimitate con il piano mensile.',
     freeLookupsIncludedLabel: '2 ricerche gratuite incluse prima del pagamento.',
@@ -570,6 +620,11 @@ const billingTranslations: Record<SupportedLanguage, BillingTranslationSet> = {
     unlimitedLookupsLabel: 'Ricerche IVA illimitate',
   },
   pt: {
+    billingErrors: {
+      OFFLINE: 'Sem ligação. Verifique a sua internet e tente novamente.',
+      PURCHASES_UNAVAILABLE: 'A loja não está disponível neste momento. Tente novamente daqui a pouco.',
+      RESTORE_FAILED: 'Não foi possível restaurar as suas compras. Tente novamente.',
+    },
     billingTitle: 'Subscrição',
     billingSubtitle: 'Use as suas duas consultas gratuitas e depois desbloqueie verificações ilimitadas com o plano mensal.',
     freeLookupsIncludedLabel: '2 consultas gratuitas incluídas antes da cobrança.',
@@ -613,6 +668,8 @@ const settingsTranslations: Record<SupportedLanguage, SettingsTranslationSet> = 
     manageButton: 'Manage subscription',
     restoreButton: 'Restore purchases',
     restoringLabel: 'Restoring…',
+    restoreSuccessLabel: 'Your purchase is restored. Unlimited checks are active.',
+    restoreNothingLabel: `No earlier purchase found for this ${isAndroidStore ? 'Google' : 'Apple'} account.`,
     supportSectionLabel: 'Support & legal',
     privacyLabel: 'Privacy policy',
     termsLabel: 'Terms of use',
@@ -641,6 +698,8 @@ const settingsTranslations: Record<SupportedLanguage, SettingsTranslationSet> = 
     manageButton: 'Abonnement beheren',
     restoreButton: 'Aankopen herstellen',
     restoringLabel: 'Herstellen…',
+    restoreSuccessLabel: 'Je aankoop is hersteld. Onbeperkte controles zijn actief.',
+    restoreNothingLabel: `Geen eerdere aankoop gevonden voor dit ${isAndroidStore ? 'Google' : 'Apple'}-account.`,
     supportSectionLabel: 'Ondersteuning & juridisch',
     privacyLabel: 'Privacybeleid',
     termsLabel: 'Gebruiksvoorwaarden',
@@ -669,6 +728,8 @@ const settingsTranslations: Record<SupportedLanguage, SettingsTranslationSet> = 
     manageButton: 'Abo verwalten',
     restoreButton: 'Käufe wiederherstellen',
     restoringLabel: 'Wird wiederhergestellt…',
+    restoreSuccessLabel: 'Ihr Kauf wurde wiederhergestellt. Unbegrenzte Prüfungen sind aktiv.',
+    restoreNothingLabel: `Kein früherer Kauf für dieses ${isAndroidStore ? 'Google' : 'Apple'}-Konto gefunden.`,
     supportSectionLabel: 'Support & Rechtliches',
     privacyLabel: 'Datenschutz',
     termsLabel: 'Nutzungsbedingungen',
@@ -697,6 +758,8 @@ const settingsTranslations: Record<SupportedLanguage, SettingsTranslationSet> = 
     manageButton: 'Gérer l’abonnement',
     restoreButton: 'Restaurer les achats',
     restoringLabel: 'Restauration…',
+    restoreSuccessLabel: 'Votre achat est restauré. Les vérifications illimitées sont actives.',
+    restoreNothingLabel: `Aucun achat antérieur trouvé pour ce compte ${isAndroidStore ? 'Google' : 'Apple'}.`,
     supportSectionLabel: 'Aide & mentions légales',
     privacyLabel: 'Politique de confidentialité',
     termsLabel: 'Conditions d’utilisation',
@@ -725,6 +788,8 @@ const settingsTranslations: Record<SupportedLanguage, SettingsTranslationSet> = 
     manageButton: 'Gestionar suscripción',
     restoreButton: 'Restaurar compras',
     restoringLabel: 'Restaurando…',
+    restoreSuccessLabel: 'Tu compra se ha restaurado. Las consultas ilimitadas están activas.',
+    restoreNothingLabel: `No se encontró ninguna compra anterior en esta cuenta de ${isAndroidStore ? 'Google' : 'Apple'}.`,
     supportSectionLabel: 'Ayuda y legal',
     privacyLabel: 'Política de privacidad',
     termsLabel: 'Términos de uso',
@@ -753,6 +818,8 @@ const settingsTranslations: Record<SupportedLanguage, SettingsTranslationSet> = 
     manageButton: 'Gestisci abbonamento',
     restoreButton: 'Ripristina acquisti',
     restoringLabel: 'Ripristino…',
+    restoreSuccessLabel: 'Il tuo acquisto è stato ripristinato. Le verifiche illimitate sono attive.',
+    restoreNothingLabel: `Nessun acquisto precedente trovato per questo account ${isAndroidStore ? 'Google' : 'Apple'}.`,
     supportSectionLabel: 'Assistenza e note legali',
     privacyLabel: 'Informativa sulla privacy',
     termsLabel: 'Termini d’uso',
@@ -781,6 +848,8 @@ const settingsTranslations: Record<SupportedLanguage, SettingsTranslationSet> = 
     manageButton: 'Gerir subscrição',
     restoreButton: 'Restaurar compras',
     restoringLabel: 'A restaurar…',
+    restoreSuccessLabel: 'A sua compra foi restaurada. As consultas ilimitadas estão ativas.',
+    restoreNothingLabel: `Não foi encontrada nenhuma compra anterior nesta conta ${isAndroidStore ? 'Google' : 'Apple'}.`,
     supportSectionLabel: 'Apoio e termos legais',
     privacyLabel: 'Política de privacidade',
     termsLabel: 'Termos de utilização',
@@ -864,7 +933,7 @@ export function useI18n() {
     }).format(parsedDate);
   }
 
-  function translateError(code: VatLookupApiErrorCode) {
+  function translateError(code: VatLookupErrorCode) {
     return t.errors[code] ?? translations.en.errors[code];
   }
 
