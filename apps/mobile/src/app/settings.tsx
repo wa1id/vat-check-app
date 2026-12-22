@@ -5,6 +5,7 @@ import { ActivityIndicator, Linking, ScrollView, StyleSheet, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/icon';
+import { OwnVatForm } from '@/components/own-vat-form';
 import { PressableScale } from '@/components/pressable-scale';
 import { SectionHeader } from '@/components/section-header';
 import { ThemedText } from '@/components/themed-text';
@@ -17,7 +18,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 export default function SettingsScreen() {
   const theme = useTheme();
-  const { billing, formatDate, settings } = useI18n();
+  const { billing, formatDate, proof, settings } = useI18n();
   const {
     activeEntitlement,
     billingError,
@@ -54,7 +55,9 @@ export default function SettingsScreen() {
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
+          automaticallyAdjustKeyboardInsets
           contentInsetAdjustmentBehavior="automatic"
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
             <ThemedText type="display">{settings.settingsTitle}</ThemedText>
@@ -154,6 +157,10 @@ export default function SettingsScreen() {
               {billing.billingErrors[billingError]}
             </ThemedText>
           ) : null}
+
+          {/* Own VAT number */}
+          <SectionHeader label={proof.ownVatTitle} style={styles.sectionGap} />
+          <OwnVatForm />
 
           {/* Support & legal */}
           <SectionHeader label={settings.supportSectionLabel} style={styles.sectionGap} />

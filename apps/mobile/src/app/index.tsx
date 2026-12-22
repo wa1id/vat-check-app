@@ -1,7 +1,9 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -14,6 +16,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
+  extractVatCandidate,
   formatVatNumber,
   getCountryName,
   getVatExampleBody,
@@ -32,6 +35,7 @@ import { VatResultCard } from '@/components/vat-result-card';
 import { BottomTabInset, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useBilling } from '@/context/billing-context';
 import { useHistory } from '@/context/history-context';
+import { useRequester } from '@/context/requester-context';
 import { VatApiError, isRetryableErrorCode, lookupVat } from '@/lib/api';
 import { getCountryCodeForRegion, useI18n } from '@/lib/i18n';
 import { useTheme } from '@/hooks/use-theme';
@@ -81,6 +85,7 @@ export default function LookupScreen() {
     remainingFreeLookups,
   } = useBilling();
   const { addEntry, entries } = useHistory();
+  const { requesterVatNumber } = useRequester();
   const { billing, formatDateTime, formatFreeLookupsLeft, regionCode, t, translateError } = useI18n();
 
   const [countryCode, setCountryCode] = useState(() => getCountryCodeForRegion(regionCode));
@@ -95,6 +100,8 @@ export default function LookupScreen() {
   const [lastAttempt, setLastAttempt] = useState<{ countryCode: string; lookupValue: string } | null>(null);
   const [canRetry, setCanRetry] = useState(false);
   const handledLookupToken = useRef<string | null>(null);
+  const [clipboardAvailable, setClipboardAvailable] = useState(false);
+  const [clipboardHandled, setClipboardHandled] = useState(false);
 
   const lookupStatusLabel = hasActiveSubscription
     ? billing.unlimitedAccessLabel
@@ -138,6 +145,7 @@ export default function LookupScreen() {
       const lookupResult = await lookupVat({
         countryCode: effectiveCountryCode,
         vatNumber: compactLookupInput(lookupValue),
+        ...(requesterVatNumber ? { requesterVatNumber } : {}),
       });
 
       setResult(addEntry(lookupResult));
@@ -163,6 +171,62 @@ export default function LookupScreen() {
       void runLookup(lastAttempt.countryCode, lastAttempt.lookupValue);
     }
   });
+
+  // Only the presence of clipboard text is checked here. Reading the contents
+  // is deferred to an explicit tap so iOS never shows its paste prompt (and
+  // Android never shows its paste toast) just because the screen opened.
+  const refreshClipboardState = useEffectEvent(async () => {
+    setClipboardHandled(false);
+
+    try {
+      setClipboardAvailable(await Clipboard.hasStringAsync());
+    } catch {
+      setClipboardAvailable(false);
+    }
+  });
+
+  const pasteFromClipboard = useEffectEvent(async () => {
+    setClipboardHandled(true);
+
+    let clipboardText = '';
+
+    try {
+      clipboardText = await Clipboard.getStringAsync();
+    } catch {
+      setErrorMessage(t.clipboardNoVatLabel);
+      setCanRetry(false);
+      return;
+    }
+
+    const candidate = extractVatCandidate(clipboardText);
+
+    if (!candidate) {
+      setErrorMessage(t.clipboardNoVatLabel);
+      setCanRetry(false);
+      return;
+    }
+
+    // Filled in but not submitted: a paste should never spend a metered lookup
+    // on content the user has not seen yet.
+    setCountryCode(candidate.countryCode);
+    setLookupInput(candidate.vatNumber);
+    setErrorMessage(null);
+    setCanRetry(false);
+  });
+
+  useFocusEffect(
+    useCallback(() => {
+      void refreshClipboardState();
+
+      const subscription = AppState.addEventListener('change', (nextState) => {
+        if (nextState === 'active') {
+          void refreshClipboardState();
+        }
+      });
+
+      return () => subscription.remove();
+    }, []),
+  );
 
   useEffect(() => {
     if (!isHydrated) {
@@ -252,6 +316,7 @@ export default function LookupScreen() {
         all.findIndex((candidate) => candidate.formattedVatNumber === entry.formattedVatNumber) === index,
     )
     .slice(0, 3);
+  const showPasteAction = clipboardAvailable && !clipboardHandled && !lookupInput && !busy;
 
   return (
     <ThemedView style={styles.container}>
@@ -320,6 +385,24 @@ export default function LookupScreen() {
                   {getCountryName(countryCode)} ·{' '}
                   {t.vatHint.replace('{example}', formatVatNumber(countryCode, getVatExampleBody(countryCode)))}
                 </ThemedText>
+
+                {showPasteAction ? (
+                  <Animated.View entering={FadeIn.duration(200)}>
+                    <PressableScale
+                      accessibilityRole="button"
+                      onPress={() => void pasteFromClipboard()}
+                      scaleTo={0.96}
+                      style={[
+                        styles.pasteChip,
+                        { backgroundColor: theme.accentSoft, borderColor: theme.accent },
+                      ]}>
+                      <Icon name="clipboard" size={14} themeColor="accent" />
+                      <ThemedText type="smallBold" themeColor="accent">
+                        {t.clipboardPasteLabel}
+                      </ThemedText>
+                    </PressableScale>
+                  </Animated.View>
+                ) : null}
               </View>
 
               <PressableScale
@@ -362,19 +445,7 @@ export default function LookupScreen() {
             ) : null}
 
             {result ? (
-              <VatResultCard
-                addressLabel={t.addressLabel}
-                checkedAtLabel={t.lastCheckedLabel}
-                companyLabel={t.companyLabel}
-                emptyValueLabel={t.emptyValueLabel}
-                formatDateTime={formatDateTime}
-                invalidLabel={t.invalidLabel}
-                result={result}
-                savedLabel={isSavedResult ? t.savedResultLabel : undefined}
-                shareLabel={t.shareLabel}
-                sourceLabel={t.sourceLabel}
-                validLabel={t.validLabel}
-              />
+              <VatResultCard isSaved={isSavedResult} result={result} />
             ) : null}
 
             {!result && recentEntries.length > 0 ? (
@@ -475,6 +546,16 @@ const styles = StyleSheet.create({
   },
   hint: {
     lineHeight: 18,
+  },
+  pasteChip: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
   },
   button: {
     alignItems: 'center',

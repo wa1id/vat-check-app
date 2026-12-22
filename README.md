@@ -168,7 +168,9 @@ npx eas build --platform all --profile production              # native
 npx eas submit --platform ios
 ```
 
-Bump `expo.version` in `app.json` for a store release. Build numbers come from
+Bump `expo.version` in `app.json` for a release. `fingerprint.config.js` keeps the
+version out of the fingerprint, so a JS-only release can bump it and still ship
+over the air. Build numbers come from
 EAS (`appVersionSource: remote` with `autoIncrement`), so they need no manual
 edit.
 
