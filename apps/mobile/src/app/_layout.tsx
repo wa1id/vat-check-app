@@ -14,6 +14,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AppTabs from '@/components/app-tabs';
 import { BillingProvider } from '@/context/billing-context';
 import { HistoryProvider } from '@/context/history-context';
+import { RequesterProvider } from '@/context/requester-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -43,10 +44,12 @@ export default function TabLayout() {
     <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
       <SafeAreaProvider>
         <BillingProvider>
-          <HistoryProvider>
-            <StatusBar style={isDark ? 'light' : 'dark'} />
-            <AppTabs />
-          </HistoryProvider>
+          <RequesterProvider>
+            <HistoryProvider>
+              <StatusBar style={isDark ? 'light' : 'dark'} />
+              <AppTabs />
+            </HistoryProvider>
+          </RequesterProvider>
         </BillingProvider>
       </SafeAreaProvider>
     </ThemeProvider>
